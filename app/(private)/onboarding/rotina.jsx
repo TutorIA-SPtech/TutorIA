@@ -94,15 +94,21 @@ function dateParaHorario(data) {
 }
 
 export default function RotinaScreen() {
-  const { origem } = useLocalSearchParams();
+  const { origem, targetCourseName } = useLocalSearchParams();
   const vindoDoPerfil = origem === 'perfil';
+  const nomeCursoDaRota = Array.isArray(targetCourseName)
+    ? targetCourseName[0]
+    : targetCourseName;
+  const cursoDaRota = typeof nomeCursoDaRota === 'string' && nomeCursoDaRota.trim()
+    ? nomeCursoDaRota.trim()
+    : null;
   const [dataDaProva, setDataDaProva] = useState('');
   const [tempoPorDia, setTempoPorDia] = useState(60);
   const [diasEscolhidos, setDiasEscolhidos] = useState(['seg', 'ter', 'qua', 'qui', 'sex']);
   const [lembreteAtivo, setLembreteAtivo] = useState(true);
   const [horario, setHorario] = useState('19:00');
   const [seletorAberto, setSeletorAberto] = useState(false);
-  const [cursoId, setCursoId] = useState(null);
+  const [cursoNome, setCursoNome] = useState(cursoDaRota);
   const [carregando, setCarregando] = useState(true);
   const [salvando, setSalvando] = useState(false);
   const [erro, setErro] = useState('');
@@ -130,8 +136,8 @@ export default function RotinaScreen() {
           setDiasEscolhidos(
             DIAS_DA_SEMANA.filter((dia) => perfil.studyDays?.includes(dia.api)).map((dia) => dia.id),
           );
-          // O PUT substitui o perfil inteiro: guardar o curso para não apagá-lo ao salvar.
-          setCursoId(perfil.targetCourse?.id ?? null);
+          // A seleção feita nesta etapa prevalece sobre o curso previamente salvo.
+          setCursoNome(cursoDaRota ?? perfil.targetCourseName ?? null);
         }
 
         if (lembrete) {
@@ -151,7 +157,7 @@ export default function RotinaScreen() {
     return () => {
       montado = false;
     };
-  }, []);
+  }, [cursoDaRota]);
 
   const alterarHorario = () => {
     if (Platform.OS === 'android') {
@@ -202,7 +208,7 @@ export default function RotinaScreen() {
         examDate: paraDataDaApi(dataDaProva),
         dailyMinutes: tempoPorDia,
         studyDays: DIAS_DA_SEMANA.filter((dia) => diasEscolhidos.includes(dia.id)).map((dia) => dia.api),
-        targetCourseId: cursoId,
+        targetCourseName: cursoNome,
       });
       await saveStoredReminder({ ativo: lembreteAtivo, horario });
       if (vindoDoPerfil) {
