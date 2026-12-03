@@ -15,7 +15,7 @@ import {
 import { ApiError } from '../../../services/apiClient';
 import { getAiUsage } from '../../../services/aiUsageApi';
 import {
-  askTutor, getConversationMessages, getLatestConversation, MAX_QUESTION_LENGTH,
+  askTutor, askTutorWithImage, getConversationMessages, getLatestConversation, MAX_QUESTION_LENGTH,
 } from '../../../services/tutorApi';
 import HistoricoConversas from '../../../components/HistoricoConversas';
 
@@ -47,7 +47,7 @@ export default function ChatIAScreen() {
   const [conversaId, setConversaId] = useState(null);
   const [carregandoConversa, setCarregandoConversa] = useState(true);
   const [historicoAberto, setHistoricoAberto] = useState(false);
-  // Foto tirada pela câmera: fica só no chat (o back ainda não recebe imagens).
+  // Foto tirada pela câmera: vai junto com a pergunta para o Tuti ler; o back não guarda a imagem.
   const [foto, setFoto] = useState(null);
   const [ouvindo, setOuvindo] = useState(false);
   const ouvindoRef = useRef(false);
@@ -244,7 +244,7 @@ export default function ChatIAScreen() {
     try {
       const resultado = await ImagePicker.launchCameraAsync({
         mediaTypes: ['images'],
-        quality: 0.7,
+        quality: 0.5,
       });
       if (!resultado.canceled && resultado.assets?.[0]?.uri) {
         setFoto(resultado.assets[0].uri);
@@ -278,7 +278,9 @@ export default function ChatIAScreen() {
     setTexto('');
     setEnviando(true);
     try {
-      const resposta = await askTutor(t, conversaId);
+      const resposta = fotoDoPedido
+        ? await askTutorWithImage(t, conversaId, fotoDoPedido)
+        : await askTutor(t, conversaId);
       const { answer, usage } = resposta;
       if (resposta.conversationId) {
         setConversaId(resposta.conversationId);
@@ -409,7 +411,7 @@ export default function ChatIAScreen() {
                 </Pressable>
               </View>
               <Text style={[txt.tx, { flex: 1, fontSize: 10.5, lineHeight: 15 }]}>
-                A foto aparece só neste chat: o Tuti ainda não lê imagens. Escreva sua pergunta junto.
+                O Tuti vai olhar a foto para responder. Escreva sua pergunta junto.
               </Text>
             </View>
           )}

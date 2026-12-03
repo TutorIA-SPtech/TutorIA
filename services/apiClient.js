@@ -73,6 +73,14 @@ function getApiError(status, problem, unauthorizedMessage) {
     );
   }
 
+  if (problem?.code === 'IMAGE_TOO_LARGE') {
+    return new ApiError('A foto ficou grande demais. Tire outra, mais perto do que quer mostrar.', {}, problem.code);
+  }
+
+  if (problem?.code === 'IMAGE_TYPE_NOT_SUPPORTED') {
+    return new ApiError('Esse formato de foto não é aceito. Use JPG, PNG ou WebP.', {}, problem.code);
+  }
+
   if (status === 429) {
     return new ApiError(
       `Você atingiu o limite de uso da IA de hoje. Renova às ${formatRenewalTime(problem?.renewsAt)}.`,

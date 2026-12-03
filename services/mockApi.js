@@ -63,7 +63,10 @@ function createState() {
   };
 }
 
-function demoAnswer(question) {
+function demoAnswer(question, hasImage = false) {
+  if (hasImage) {
+    return `Modo demonstração: recebi sua foto e a pergunta "${question.trim()}". No modo demo a imagem não é analisada; com o back ligado, o Tuti lê a foto de verdade.`;
+  }
   const normalized = question.toLowerCase();
   if (normalized.includes('hess')) {
     return 'Modo demonstração: a Lei de Hess diz que a variação de entalpia depende apenas dos estados inicial e final. Você pode somar as equações termoquímicas para chegar à reação desejada.';
@@ -72,6 +75,16 @@ function demoAnswer(question) {
     return 'Modo demonstração: uma boa forma de começar é identificar o que a questão pede, separar os dados e escolher a propriedade da função que se aplica. Quer praticar com um exemplo?';
   }
   return `Modo demonstração: recebi seu pedido sobre "${question.trim()}". A integração com o provedor de IA ainda está pendente; esta resposta é uma fixture local para testar a conversa.`;
+}
+
+// O FormData do React Native não tem .get(): os campos ficam em _parts.
+function readFormField(data, name) {
+  if (data && typeof data.get === 'function') {
+    const value = data.get(name);
+    return value === null || value === undefined ? null : String(value);
+  }
+  const part = data?._parts?.find(([key]) => key === name);
+  return part ? String(part[1]) : null;
 }
 
 export function installMockApi(api, MockAdapter) {
@@ -119,8 +132,8 @@ export function installMockApi(api, MockAdapter) {
     usageDate: new Date().toISOString().slice(0, 10),
     categories: state.aiUsage.map((category) => ({ ...category })),
   }]);
-  mock.onPost('/api/v1/tutor/requests').reply((config) => {
-    const { question = '', conversationId = null } = parseRequestBody(config);
+  // Resposta compartilhada entre o pedido só com texto e o pedido com foto.
+  const replyToTutor = (question, conversationId, hasImage) => {
     let conversation = null;
     if (conversationId !== null) {
       conversation = state.conversations.find((item) => item.id === conversationId);
@@ -144,13 +157,24 @@ export function installMockApi(api, MockAdapter) {
       };
       state.conversations.push(conversation);
     }
-    const answer = demoAnswer(question);
+    const answer = demoAnswer(question, hasImage);
     conversation.updatedAt = now;
     conversation.messages.push(
       { id: conversation.messages.length + 1, role: 'USER', content: question.trim(), createdAt: now },
       { id: conversation.messages.length + 2, role: 'ASSISTANT', content: answer, createdAt: now },
     );
     return [200, { conversationId: conversation.id, answer, usage: { ...usage } }];
+  };
+
+  mock.onPost('/api/v1/tutor/requests').reply((config) => {
+    const { question = '', conversationId = null } = parseRequestBody(config);
+    return replyToTutor(question, conversationId, false);
+  });
+
+  mock.onPost('/api/v1/tutor/requests/image').reply((config) => {
+    const question = readFormField(config.data, 'question') ?? '';
+    const rawConversationId = readFormField(config.data, 'conversationId');
+    return replyToTutor(question, rawConversationId ? Number(rawConversationId) : null, true);
   });
 
   mock.onGet('/api/v1/tutor/conversations').reply((config) => {
