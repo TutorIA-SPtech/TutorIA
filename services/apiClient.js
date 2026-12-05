@@ -19,6 +19,28 @@ const fieldMessages = {
   question: 'Escreva sua pergunta com até 2000 caracteres.',
 };
 
+// Códigos do plano de estudos (seção 4 de docs/plano-de-estudos/02-ESPECIFICACAO-TECNICA.md no back).
+// As telas decidem a navegação pelo `code`; a mensagem é o texto padrão para mostrar ao aluno.
+const codeMessages = {
+  PLAN_NOT_FOUND: 'Você ainda não tem um plano de estudos. Faça o diagnóstico para gerar o seu.',
+  PLAN_NOT_READY: 'Seu plano ainda está sendo preparado.',
+  MODULE_NOT_FOUND: 'Não encontramos esse módulo.',
+  TOPIC_NOT_FOUND: 'Não encontramos esse tópico.',
+  REVISION_NOT_FOUND: 'Não encontramos esse ajuste do plano.',
+  SESSION_NOT_FOUND: 'Não encontramos essa sessão de estudo.',
+  MODULE_NOT_IN_PROGRESS: 'Conclua o módulo anterior primeiro.',
+  TOPIC_LOCKED: 'Siga a ordem dos tópicos.',
+  TOPIC_NO_QUESTIONS: 'Esse tópico está sem questões no momento. Tente outro mais tarde.',
+  ASSESSMENT_LOCKED: 'Conclua os tópicos para liberar a avaliação.',
+  REVISION_PENDING: 'Há um ajuste no seu plano esperando sua resposta.',
+  QUESTION_NOT_IN_SESSION: 'Essa questão não faz parte da sessão atual.',
+  QUESTION_ALREADY_ANSWERED: 'Essa questão já foi respondida.',
+  SESSION_CLOSED: 'Essa sessão já foi encerrada.',
+  REVISION_ALREADY_DECIDED: 'Esse ajuste já foi respondido.',
+  REVISION_STALE: 'Seu plano mudou. Veja a versão atual.',
+  DIAGNOSTIC_NOT_COMPLETED: 'Conclua o diagnóstico para gerar o plano.',
+};
+
 function formatRenewalTime(renewsAt) {
   const date = renewsAt ? new Date(renewsAt) : null;
   if (!date || Number.isNaN(date.getTime())) {
@@ -60,6 +82,10 @@ function getApiError(status, problem, unauthorizedMessage) {
     return new ApiError('Código inválido ou expirado.', {}, problem.code);
   }
 
+  if (problem?.code === 'EXAM_EDITION_UNAVAILABLE') {
+    return new ApiError('Essa edição da prova não está mais disponível. Escolha outra.', {}, problem.code);
+  }
+
   if (problem?.code === 'MOCK_ENDPOINT_NOT_CONFIGURED') {
     return new ApiError(problem.message, {}, problem.code);
   }
@@ -71,6 +97,10 @@ function getApiError(status, problem, unauthorizedMessage) {
       {},
       problem.code,
     );
+  }
+
+  if (problem?.code && codeMessages[problem.code]) {
+    return new ApiError(codeMessages[problem.code], {}, problem.code);
   }
 
   if (status === 429) {
@@ -86,14 +116,15 @@ function getApiError(status, problem, unauthorizedMessage) {
   }
 
   if (status === 400) {
-    return new ApiError('Confira os dados informados.', getFieldErrors(problem?.fields));
+    return new ApiError('Confira os dados informados.', getFieldErrors(problem?.fields), problem?.code ?? null);
   }
 
   if (status >= 500) {
-    return new ApiError('O serviço está indisponível no momento. Tente novamente mais tarde.');
+    return new ApiError('O serviço está indisponível no momento. Tente novamente mais tarde.', {}, problem?.code ?? null);
   }
 
-  return new ApiError('Não foi possível concluir a solicitação. Tente novamente.');
+  // Mantém o `code` mesmo sem mensagem própria, para a tela poder reagir a ele.
+  return new ApiError('Não foi possível concluir a solicitação. Tente novamente.', {}, problem?.code ?? null);
 }
 
 const api = axios.create({
@@ -164,6 +195,10 @@ export async function apiRequest(
       unauthorizedMessage,
       networkErrorMessage,
     });
+    // 204 (sem próxima questão, sem revisão pendente, recusa) chega como null para as telas.
+    if (response.status === 204 || response.data === '') {
+      return null;
+    }
     return response.data;
   } catch (error) {
     if (error instanceof ApiError) {

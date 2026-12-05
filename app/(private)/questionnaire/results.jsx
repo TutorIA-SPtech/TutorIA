@@ -161,7 +161,7 @@ export default function ResultsScreen() {
           <TouchableOpacity
             style={styles.primaryButton}
             activeOpacity={0.8}
-            onPress={() => router.replace('/(private)/(tabs)/plano')}
+            onPress={() => router.replace('/(private)/plan/gerando')}
           >
             <Text style={styles.primaryButtonText}>Ver meu plano</Text>
             <Ionicons name="arrow-forward" size={20} color="#0A0D14" />

@@ -1,6 +1,6 @@
 import { apiRequest, ApiError } from './apiClient';
 
-const STUDY_PROFILE_PATH = '/api/v1/me/study-profile';
+const STUDY_PROFILE_PATH = '/api/v1/user/study-profile';
 
 export async function getStudyProfile() {
   try {
@@ -16,11 +16,11 @@ export async function getStudyProfile() {
   }
 }
 
-export function saveStudyProfile({ examDate, dailyMinutes, studyDays, targetCourseId }) {
+export function saveStudyProfile({ examEditionId, dailyMinutes, studyDays, targetCourseId }) {
   return apiRequest(STUDY_PROFILE_PATH, {
     method: 'PUT',
     data: {
-      examDate,
+      examEditionId,
       dailyMinutes,
       studyDays,
       targetCourseId: targetCourseId ?? null,

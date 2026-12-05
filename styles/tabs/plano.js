@@ -30,6 +30,38 @@ export const styles = StyleSheet.create({
     fontWeight: 'bold',
   },
 
+  // --- Aviso de revisão pendente (provisório, G-28) ---
+  revisaoAviso: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'rgba(240, 185, 92, 0.08)',
+    borderWidth: 1,
+    borderColor: 'rgba(240, 185, 92, 0.35)',
+    borderRadius: 20,
+    padding: 16,
+    marginBottom: 16,
+    gap: 12,
+  },
+  revisaoAvisoIcone: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: 'rgba(240, 185, 92, 0.16)',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  revisaoAvisoTexto: { flex: 1 },
+  revisaoAvisoTitulo: {
+    color: '#FFFFFF',
+    fontSize: 14,
+    fontWeight: 'bold',
+  },
+  revisaoAvisoSub: {
+    color: '#8A91A6',
+    fontSize: 12,
+    marginTop: 2,
+  },
+
   // --- Progresso geral ---
   progressCard: {
     backgroundColor: '#131620',

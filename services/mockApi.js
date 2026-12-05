@@ -1,8 +1,32 @@
+import { installPlanMocks } from './mockPlan';
+
 const INITIAL_PROGRESS = {
   currentStreakDays: 12,
   bestStreakDays: 18,
   lastStudyDate: '2026-10-24',
+  studiedToday: false,
 };
+
+// Mesmas edições semeadas no back (V1__account.sql).
+const EXAM_EDITIONS = [
+  { id: 1, label: 'ENEM 2026', name: 'ENEM', year: 2026, firstDayDate: '2026-11-08', secondDayDate: '2026-11-15', confirmed: true },
+  { id: 2, label: 'ENEM 2027', name: 'ENEM', year: 2027, firstDayDate: '2027-11-07', secondDayDate: '2027-11-14', confirmed: false },
+];
+
+function hojeIso() {
+  const hoje = new Date();
+  return `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, '0')}-${String(hoje.getDate()).padStart(2, '0')}`;
+}
+
+// Espelha ExamEdition#countdown do back: conta até o 1º dia.
+function contagem(edicao) {
+  const [ano, mes, dia] = edicao.firstDayDate.split('-').map(Number);
+  const hoje = new Date();
+  hoje.setHours(0, 0, 0, 0);
+  const dias = Math.round((new Date(ano, mes - 1, dia) - hoje) / 86400000);
+  if (dias > 0) return { daysLeft: dias, status: 'UPCOMING' };
+  return { daysLeft: 0, status: dias === 0 ? 'EXAM_DAY' : 'PAST' };
+}
 
 const INITIAL_MASTERY = {
   areas: [
@@ -81,7 +105,7 @@ export function installMockApi(api, MockAdapter) {
   mock.onAny(/\/api\/v1\/auth\//).passThrough();
 
   // onboardingCompleted segue a mesma regra do back: vira true quando a rotina é salva.
-  mock.onGet('/api/v1/me').reply(() => [200, {
+  mock.onGet('/api/v1/user').reply(() => [200, {
     id: 1,
     name: 'Aluno demo',
     email: 'demo@tutoria.app',
@@ -90,18 +114,42 @@ export function installMockApi(api, MockAdapter) {
     onboardingCompleted: state.studyProfile !== null,
   }]);
 
-  mock.onGet('/api/v1/me/progress').reply(200, INITIAL_PROGRESS);
-  mock.onGet('/api/v1/me/mastery').reply(200, INITIAL_MASTERY);
+  mock.onGet('/api/v1/user/progress').reply(200, INITIAL_PROGRESS);
 
-  mock.onGet('/api/v1/me/study-profile').reply(() => (
+  mock.onGet('/api/v1/exam-editions').reply(() => [
+    200,
+    EXAM_EDITIONS.filter((edicao) => edicao.firstDayDate >= hojeIso()),
+  ]);
+
+  mock.onGet('/api/v1/user/home').reply(() => {
+    const edicao = state.studyProfile?.examEdition;
+    return [200, {
+      user: { firstName: 'Aluno', initials: 'AD' },
+      exam: edicao
+        ? { editionId: edicao.id, label: edicao.label, date: edicao.firstDayDate, confirmed: edicao.confirmed, ...contagem(edicao) }
+        : null,
+      streak: {
+        current: INITIAL_PROGRESS.currentStreakDays,
+        best: INITIAL_PROGRESS.bestStreakDays,
+        studiedToday: INITIAL_PROGRESS.studiedToday,
+      },
+    }];
+  });
+  mock.onGet('/api/v1/user/mastery').reply(200, INITIAL_MASTERY);
+
+  mock.onGet('/api/v1/user/study-profile').reply(() => (
     state.studyProfile
       ? [200, state.studyProfile]
       : [404, { code: 'STUDY_PROFILE_NOT_FOUND', message: 'Perfil de estudo ainda não configurado.' }]
   ));
-  mock.onPut('/api/v1/me/study-profile').reply((config) => {
+  mock.onPut('/api/v1/user/study-profile').reply((config) => {
     const body = parseRequestBody(config);
+    const examEdition = EXAM_EDITIONS.find((edicao) => edicao.id === body.examEditionId);
+    if (!examEdition) {
+      return [404, { detail: 'Exam edition not found' }];
+    }
     state.studyProfile = {
-      examDate: body.examDate,
+      examEdition,
       dailyMinutes: body.dailyMinutes,
       studyDays: body.studyDays ?? [],
       targetCourse: body.targetCourseId
@@ -115,7 +163,7 @@ export function installMockApi(api, MockAdapter) {
     return [200, state.studyProfile];
   });
 
-  mock.onGet('/api/v1/me/ai-usage').reply(() => [200, {
+  mock.onGet('/api/v1/user/ai-usage').reply(() => [200, {
     usageDate: new Date().toISOString().slice(0, 10),
     categories: state.aiUsage.map((category) => ({ ...category })),
   }]);
@@ -179,6 +227,9 @@ export function installMockApi(api, MockAdapter) {
       ? [200, { content: conversation.messages, totalElements: conversation.messages.length }]
       : [404, { message: 'Conversation not found' }];
   });
+
+  // Plano, módulos, sessões de tópico, avaliação e revisão.
+  installPlanMocks(mock, state);
 
   mock.onAny().reply((config) => [
     501,

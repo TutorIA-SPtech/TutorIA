@@ -1,6 +1,5 @@
-import React, { useEffect } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
-import { BackHandler } from 'react-native';
+import React, { useCallback, useEffect } from 'react';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator, BackHandler } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -9,6 +8,18 @@ import PrimaryButton from '../../../components/Button';
 import DotGridBackground from '../../../components/DotGridBackground';
 import AnimatedProgressBar from '../../../components/AnimatedProgressBar';
 import { styles } from '../../../styles/module/resposta-erro';
+import { useExplicacao } from '../../../hooks/useExplicacao';
+import { probabilidadeParaPercentual } from '../../../services/planLabels';
+import {
+  acabouASessao,
+  encerrarSessaoDeTopico,
+  parametro,
+  seguirDepoisDaResposta,
+  voltarAoModulo,
+} from '../../../services/planNavigation';
+
+// Feedback de erro. Dados: resposta de POST /sessions/{id}/answers (3.6), montada pela questão.
+// A explicação vem de POST /answers/{id}/explanation só quando o aluno pede (cota EXPLANATION).
 
 const TEMAS = {
   coral: {
@@ -50,19 +61,42 @@ const CardSecao = ({ numero, titulo, tema, children }) => {
 export default function RespostaErroScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { payload } = useLocalSearchParams();
-  const payloadString = Array.isArray(payload) ? payload[0] : payload;
-  const info = JSON.parse(payloadString || '{}');
+  const params = useLocalSearchParams();
+  const sessionId = parametro(params.sessionId);
+  const moduleId = parametro(params.moduleId) || null;
+  const type = parametro(params.type) || 'STUDY';
+  const info = JSON.parse(parametro(params.payload) || '{}');
+  const progresso = info.progresso ?? {};
+  const acabou = acabouASessao(progresso);
+  const { explicacao, carregando, erro, pedir } = useExplicacao(info.answerId);
+
+  const antes = probabilidadeParaPercentual(info.masteryBefore);
+  const depois = probabilidadeParaPercentual(info.masteryAfter);
+
+  const sair = useCallback(async () => {
+    if (!acabou) await encerrarSessaoDeTopico(sessionId, type);
+    voltarAoModulo(router, moduleId);
+  }, [acabou, moduleId, router, sessionId, type]);
 
   useEffect(() => {
-    const voltarAoResumo = () => {
-      router.replace('/(private)/module/modulo');
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      sair();
       return true;
-    };
-
-    const subscription = BackHandler.addEventListener('hardwareBackPress', voltarAoResumo);
+    });
     return () => subscription.remove();
-  }, [router]);
+  }, [sair]);
+
+  const botaoExplicar = (
+    <View style={styles.pillsRow}>
+      <TouchableOpacity style={styles.pill} activeOpacity={0.8} onPress={pedir} disabled={carregando}>
+        {carregando ? (
+          <ActivityIndicator color="#9FA8FF" size="small" />
+        ) : (
+          <Text style={styles.pillText}>{erro ? 'Tentar de novo' : 'Entender com o Tuti'}</Text>
+        )}
+      </TouchableOpacity>
+    </View>
+  );
 
   return (
     <View style={styles.container}>
@@ -89,14 +123,11 @@ export default function RespostaErroScreen() {
       >
         {/* Cabeçalho */}
         <View style={styles.header}>
-          <TouchableOpacity
-            style={styles.closeButton}
-            onPress={() => router.replace('/(private)/module/modulo')}
-          >
+          <TouchableOpacity style={styles.closeButton} onPress={sair}>
             <Ionicons name="close" size={20} color="#FFFFFF" />
           </TouchableOpacity>
           <Text style={styles.headerTitle}>
-            Questão {info.questaoAtual} / {info.totalQuestoes}
+            Questão {info.posicao} / {info.total}
           </Text>
         </View>
 
@@ -104,10 +135,7 @@ export default function RespostaErroScreen() {
         <View
           style={[
             styles.resultadoCard,
-            {
-              backgroundColor: 'rgba(255, 138, 101, 0.08)',
-              borderColor: 'rgba(255, 138, 101, 0.3)',
-            },
+            { backgroundColor: 'rgba(255, 138, 101, 0.08)', borderColor: 'rgba(255, 138, 101, 0.3)' },
           ]}
         >
           <View style={[styles.resultadoIcone, { backgroundColor: '#FF8A65' }]}>
@@ -115,7 +143,9 @@ export default function RespostaErroScreen() {
           </View>
           <View style={styles.resultadoTextWrap}>
             <Text style={styles.resultadoTitulo}>
-              Você marcou {info.opcaoMarcada?.letra} · {info.opcaoMarcada?.texto}
+              {info.opcaoMarcada
+                ? `Você marcou ${info.opcaoMarcada.letra} · ${info.opcaoMarcada.texto}`
+                : 'Você não marcou uma alternativa'}
             </Text>
             <Text style={styles.resultadoSub}>Incorreta</Text>
           </View>
@@ -124,9 +154,16 @@ export default function RespostaErroScreen() {
         {/* Explicações */}
         <View style={styles.secoesList}>
           <CardSecao numero={1} titulo="POR QUE ERROU" tema="coral">
-            <Text style={styles.secaoTexto}>
-              {info.explicacao}
-            </Text>
+            {explicacao ? (
+              <Text style={styles.secaoTexto}>{explicacao.whyCorrectOrIncorrect}</Text>
+            ) : (
+              <>
+                <Text style={styles.secaoTexto}>
+                  {erro ?? 'O Tuti pode explicar onde o raciocínio desviou (usa 1 explicação do seu limite diário).'}
+                </Text>
+                {botaoExplicar}
+              </>
+            )}
           </CardSecao>
 
           <CardSecao numero={2} titulo="A CORRETA" tema="verde">
@@ -136,39 +173,33 @@ export default function RespostaErroScreen() {
               </View>
               <Text style={styles.corretaTitulo}>{info.opcaoCorreta?.texto}</Text>
             </View>
-            <Text style={styles.secaoTexto}>{info.teoriaFaltante}</Text>
+            {explicacao?.correctAnswerOrShortcut ? (
+              <Text style={styles.secaoTexto}>{explicacao.correctAnswerOrShortcut}</Text>
+            ) : null}
           </CardSecao>
 
           <CardSecao numero={3} titulo="O CONTEÚDO" tema="lavanda">
-            <Text style={styles.conteudoTexto}>{info.teoriaFaltante}</Text>
+            {explicacao?.content ? <Text style={styles.conteudoTexto}>{explicacao.content}</Text> : null}
 
             <View style={styles.mapaHeader}>
-              <Text style={styles.mapaLabel}>SEU MAPA</Text>
+              <Text style={styles.mapaLabel}>SEU MAPA · {info.assunto?.toUpperCase()}</Text>
               <Text style={styles.mapaValorErro}>
-                48% → 42%
+                {antes}% → {depois}%
               </Text>
             </View>
-            <AnimatedProgressBar
-              targetPercentage={42}
-              color="#FF8A65"
-              height={6}
-            />
+            <AnimatedProgressBar targetPercentage={depois} color="#FF8A65" height={6} />
 
             <View style={styles.pillsRow}>
-              <TouchableOpacity
-                style={styles.pill}
-                activeOpacity={0.8}
-                onPress={() => console.log('Rever a teoria')}
-              >
-                <Text style={styles.pillText}>Rever a teoria</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={styles.pill}
-                activeOpacity={0.8}
-                onPress={() => console.log('Questões parecidas')}
-              >
-                <Text style={styles.pillText}>2 parecidas</Text>
-              </TouchableOpacity>
+              <View style={styles.pill}>
+                <Text style={styles.pillText}>
+                  {progresso.answeredCount}/{progresso.questionCount} respondidas
+                </Text>
+              </View>
+              {progresso.topicCompleted ? (
+                <View style={styles.pill}>
+                  <Text style={styles.pillText}>tópico concluído</Text>
+                </View>
+              ) : null}
             </View>
           </CardSecao>
         </View>
@@ -177,15 +208,8 @@ export default function RespostaErroScreen() {
       {/* Botão fixo no rodapé */}
       <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 16) }]}>
         <PrimaryButton
-          title="Próxima questão"
-          onPress={() =>
-            info.isUltimaQuestao
-              ? router.replace('/(private)/module/resultado-modulo')
-              : router.replace({
-                  pathname: '/(private)/module/questao',
-                  params: { index: info.proximoIndex },
-                })
-          }
+          title={acabou ? 'Voltar ao módulo' : 'Próxima questão'}
+          onPress={() => seguirDepoisDaResposta(router, { sessionId, moduleId, type, progresso })}
         />
       </View>
     </View>

@@ -1,4 +1,4 @@
-import React, { useCallback } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 
 import {
   BackHandler,
@@ -10,6 +10,7 @@ import {
 } from "react-native";
 
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { formatarDataDaEdicao, getExamEditions } from "../../../services/examEditionApi";
 
 import { colors, styles, tint, gradients } from "../../../styles/onboarding";
 import { LinearGradient } from "expo-linear-gradient";
@@ -76,7 +77,6 @@ function IconeNotaCorte() {
 }
 export default function ObjetivoScreen({
   curso = CURSO_EXEMPLO,
-  dataProva = "08/11/2026",
   passoAtual = 1,
   totalPassos = 3,
   onBack,
@@ -88,6 +88,20 @@ export default function ObjetivoScreen({
   const { confirmarSaida } = useLogout();
 
   const insets = useSafeAreaInsets();
+
+  // Edição mais próxima, só para informar a data; a escolha é feita no passo da rotina.
+  const [proximaEdicao, setProximaEdicao] = useState(null);
+  useEffect(() => {
+    let montado = true;
+    getExamEditions()
+      .then((edicoes) => {
+        if (montado) setProximaEdicao(edicoes?.[0] ?? null);
+      })
+      .catch(() => {});
+    return () => {
+      montado = false;
+    };
+  }, []);
 
   // Primeira tela privada: o que está antes na pilha é público (login/boas-vindas),
   // então voltar daqui significa sair da conta.
@@ -158,7 +172,10 @@ export default function ObjetivoScreen({
             <View style={styles.provaTexto}>
               <Text style={styles.provaNome}>ENEM</Text>
               <Text style={styles.provaDescricao}>
-                4 áreas + redação · prova em {dataProva}
+                4 áreas + redação
+                {proximaEdicao
+                  ? ` · ${proximaEdicao.label} em ${formatarDataDaEdicao(proximaEdicao.firstDayDate)}`
+                  : ""}
               </Text>
             </View>
             <View style={styles.provaCheck}>

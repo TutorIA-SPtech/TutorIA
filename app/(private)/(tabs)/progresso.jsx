@@ -66,7 +66,7 @@ export default function ProgressoScreen() {
             melhorSequencia: progresso?.bestStreakDays ?? 0,
             areas: montarAreas(dominio),
             dominio: dominioGeral(dominio),
-            diasAteAProva: diasAte(perfil?.examDate),
+            diasAteAProva: diasAte(perfil?.examEdition?.firstDayDate),
           });
           setErro('');
         })
