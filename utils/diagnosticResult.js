@@ -34,6 +34,17 @@ export function buildPriorityReason(priority, subjects = []) {
   return `${parts.join(' e ')} em ${stats.answered} ${plural(stats.answered, 'questão', 'questões')} — ${mastery}.`;
 }
 
+const CONFIDENCE_LABELS = { ALTA: 'Confiança alta', MEDIA: 'Confiança média', BAIXA: 'Confiança baixa' };
+
+// "Confiança baixa · 3 questões". Vazio se o back não informou (versão antiga da API).
+export function formatConfidence(confidence, answered) {
+  const label = CONFIDENCE_LABELS[confidence];
+  if (!label) return '';
+  return typeof answered === 'number'
+    ? `${label} · ${answered} ${plural(answered, 'questão', 'questões')}`
+    : label;
+}
+
 export function toResultViewModel(result) {
   if (!result) return null;
   return {
@@ -43,6 +54,8 @@ export function toResultViewModel(result) {
       key: String(area.areaId ?? area.name),
       name: area.name,
       score: clampPercent(area.score),
+      confidence: area.confidence ?? null,
+      confidenceLabel: formatConfidence(area.confidence, area.answered),
       color: isHexColor(area.color) ? area.color : AREA_COLORS[area.name] ?? FALLBACK_COLOR,
     })),
     priority: result.priority

@@ -134,6 +134,9 @@ export default function ResultsScreen() {
                   <Text style={[styles.areaScore, { color: area.color }]}>{area.score}%</Text>
                 </View>
                 <AnimatedProgressBar targetPercentage={area.score} color={area.color} />
+                {area.confidenceLabel ? (
+                  <Text style={localStyles.areaConfidence}>{area.confidenceLabel}</Text>
+                ) : null}
               </View>
             ))}
           </View>
@@ -167,3 +170,11 @@ export default function ResultsScreen() {
     </View>
   );
 }
+
+const localStyles = StyleSheet.create({
+  areaConfidence: {
+    marginTop: 6,
+    fontSize: 12,
+    color: '#8A91A6',
+  },
+});

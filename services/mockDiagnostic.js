@@ -4,6 +4,8 @@
 // As 20 questões abaixo são as que antes viviam hardcoded na tela do questionário.
 // Diferença proposital em relação ao back: aqui a ordem é fixa (o mock não faz seleção adaptativa).
 
+import { planDiagnostic, scoreDiagnostic } from './mockDiagnosticRules.js';
+
 const TOTAL_QUESTIONS = 20;
 const INITIAL_MASTERY = 0.3;
 
@@ -308,8 +310,6 @@ const bodyOf = (config) => {
 const idFrom = (config, pattern) => Number(pattern.exec(config.url)?.[1]);
 const notFound = (message) => [404, { code: 'RESOURCE_NOT_FOUND', message }];
 const unprocessable = (code, message) => [422, { code, message }];
-const percent = (probability) => Math.max(0, Math.min(100, Math.round(probability * 100)));
-const average = (values) => (values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : 0);
 
 export function registerDiagnosticMock(mock) {
   let nextDiagnosticId = 1;
@@ -340,6 +340,26 @@ export function registerDiagnosticMock(mock) {
 
   const masteryOf = (subjectId) => diagnostic.mastery.get(subjectId) ?? INITIAL_MASTERY;
 
+  // Mesma ordem de busca do back: área, matéria, faixa. A primeira com questão disponível vence.
+  const pickNextQuestion = () => {
+    const eligible = [...new Map(CATALOG.map((question) => [question.subjectId, { subjectId: question.subjectId, areaId: question.areaId }])).values()]
+      .sort((a, b) => a.areaId - b.areaId || a.subjectId - b.subjectId);
+    const history = answeredItems(diagnostic);
+    const slots = planDiagnostic(eligible, history, TOTAL_QUESTIONS);
+    for (const slot of slots) {
+      for (const subjectId of slot.subjectOrder) {
+        for (const tier of slot.tierOrder) {
+          const candidate = CATALOG.find(
+            (question) =>
+              question.subjectId === subjectId && !diagnostic.answers.has(question.id) && (question.tier ?? 2) === tier,
+          );
+          if (candidate) return candidate;
+        }
+      }
+    }
+    return null;
+  };
+
   const feedback = (question, answer, masteryBefore, masteryAfter) => ({
     answerId: answer.answerId,
     correct: answer.correct,
@@ -349,51 +369,34 @@ export function registerDiagnosticMock(mock) {
     masteryAfter,
   });
 
-  // "Não sei" e erros contam como respostas válidas e derrubam o domínio da matéria; acertos o aumentam.
-  const buildResult = (current) => {
-    const rows = new Map();
-    CATALOG.forEach((question) => {
-      const answer = current.answers.get(question.id);
-      if (!answer) return;
-      const row = rows.get(question.subjectId) ?? {
+  const answeredItems = (current) =>
+    [...current.answers.entries()].map(([questionId, answer]) => {
+      const question = CATALOG.find((candidate) => candidate.id === questionId);
+      return {
+        questionId,
         subjectId: question.subjectId,
         subjectName: question.subjectName,
         areaId: question.areaId,
         areaName: question.areaName,
-        answered: 0,
-        correct: 0,
-        skipped: 0,
+        areaColor: AREAS.find((area) => area.id === question.areaId).color,
+        correct: answer.correct,
+        skipped: answer.skipped,
+        tier: question.tier ?? null, // sem faixa (null) pesa como média, igual ao back
       };
-      row.answered += 1;
-      if (answer.correct) row.correct += 1;
-      if (answer.skipped) row.skipped += 1;
-      rows.set(question.subjectId, row);
     });
 
-    const subjects = [...rows.values()]
-      .map((row) => ({ ...row, wrong: row.answered - row.correct - row.skipped }))
-      .sort((a, b) => b.answered - b.correct - (a.answered - a.correct) || a.subjectId - b.subjectId);
-    const withMastery = subjects.map((row) => ({ ...row, mastery: current.mastery.get(row.subjectId) ?? INITIAL_MASTERY }));
-
-    const areas = AREAS.map((area) => {
-      const inArea = withMastery.filter((row) => row.areaId === area.id);
-      return inArea.length
-        ? { areaId: area.id, name: area.name, color: area.color, score: percent(average(inArea.map((row) => row.mastery))) }
-        : null;
-    }).filter(Boolean);
-
-    const weakest = [...withMastery].sort((a, b) => a.mastery - b.mastery || a.subjectId - b.subjectId)[0];
+  // "Não sei" e erros valem zero e contam como respostas válidas; o peso é a faixa de dificuldade da questão.
+  const buildResult = (current) => {
+    const scored = scoreDiagnostic(answeredItems(current));
     return {
       id: current.id,
-      overallMastery: Number(average(withMastery.map((row) => row.mastery)).toFixed(4)),
+      overallMastery: Number(scored.overall.toFixed(4)),
       completedAt: current.completedAt,
-      answeredCount: subjects.reduce((sum, row) => sum + row.answered, 0),
-      correctCount: subjects.reduce((sum, row) => sum + row.correct, 0),
-      areas,
-      priority: weakest
-        ? { subjectId: weakest.subjectId, subjectName: weakest.subjectName, areaName: weakest.areaName, score: percent(weakest.mastery) }
-        : null,
-      subjects: subjects.map(({ areaId, ...row }) => row),
+      answeredCount: scored.answered,
+      correctCount: scored.correct,
+      areas: scored.areas,
+      priority: scored.priority,
+      subjects: scored.subjects,
     };
   };
 
@@ -412,7 +415,7 @@ export function registerDiagnosticMock(mock) {
     if (diagnostic.answers.size >= TOTAL_QUESTIONS) {
       return unprocessable('DIAGNOSTIC_NO_MORE_QUESTIONS', 'All questions were answered; complete the diagnostic');
     }
-    const next = CATALOG.find((question) => !diagnostic.answers.has(question.id));
+    const next = pickNextQuestion();
     if (!next) return unprocessable('NO_QUESTION_AVAILABLE', 'No more questions available for the diagnostic');
     return [
       200,
