@@ -39,6 +39,8 @@ const codeMessages = {
   REVISION_ALREADY_DECIDED: 'Esse ajuste já foi respondido.',
   REVISION_STALE: 'Seu plano mudou. Veja a versão atual.',
   DIAGNOSTIC_NOT_COMPLETED: 'Conclua o diagnóstico para gerar o plano.',
+  IMAGE_TOO_LARGE: 'A foto ficou grande demais. Tire outra, mais perto do que quer mostrar.',
+  IMAGE_TYPE_NOT_SUPPORTED: 'Esse formato de foto não é aceito. Use JPG, PNG ou WebP.',
 };
 
 function formatRenewalTime(renewsAt) {
