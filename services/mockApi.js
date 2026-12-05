@@ -1,3 +1,4 @@
+import { registerDiagnosticMock } from './mockDiagnostic';
 import { installPlanMocks } from './mockPlan';
 
 const INITIAL_PROGRESS = {
@@ -252,8 +253,11 @@ export function installMockApi(api, MockAdapter) {
       : [404, { message: 'Conversation not found' }];
   });
 
-  // Plano, módulos, sessões de tópico, avaliação e revisão.
-  installPlanMocks(mock, state);
+  // Plano, módulos, sessões de tópico, avaliação e revisão. As respostas de sessões que não são do plano
+  // (diagnóstico) seguem para o mock do diagnóstico, registrado logo depois.
+  let diagnosticMock = null;
+  installPlanMocks(mock, state, { answerOtherSession: (config) => diagnosticMock.answerSession(config) });
+  diagnosticMock = registerDiagnosticMock(mock);
 
   mock.onAny().reply((config) => [
     501,

@@ -112,7 +112,7 @@ function criarPlano(planId, { comPrimeiroConcluido }) {
   return { id: planId, startedAt: null, ready: false, completed: false, modules, revisions: [] };
 }
 
-export function installPlanMocks(mock, state) {
+export function installPlanMocks(mock, state, { answerOtherSession } = {}) {
   const plano = {
     atual: criarPlano(41, { comPrimeiroConcluido: true }),
     sessoes: new Map(),
@@ -538,6 +538,8 @@ export function installPlanMocks(mock, state) {
 
   mock.onPost(/\/api\/v1\/sessions\/\d+\/answers$/).reply((config) => {
     const sessao = plano.sessoes.get(idDaUrl(config, /sessions\/(\d+)/));
+    // Sessão que não é do plano (ex.: a do diagnóstico): quem trata é o outro mock.
+    if (!sessao && answerOtherSession) return answerOtherSession(config);
     if (!sessao) return resposta(404, 'SESSION_NOT_FOUND', 'Session not found');
     if (sessao.closed) return resposta(409, 'SESSION_CLOSED', 'Session is closed');
     const { questionId, selectedOptionId = null } = corpo(config);
