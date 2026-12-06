@@ -1,9 +1,3 @@
-// Fixtures do diagnóstico para o modo demonstração. Segue o contrato do back (tutoria/docs/diagnostico-contrato.md):
-// mesmas rotas, mesmos códigos de erro e a mesma idempotência, para o app se comportar igual com mock ou API real.
-//
-// As 20 questões abaixo são as que antes viviam hardcoded na tela do questionário.
-// Diferença proposital em relação ao back: aqui a ordem é fixa (o mock não faz seleção adaptativa).
-
 import { planDiagnostic, scoreDiagnostic } from './mockDiagnosticRules.js';
 
 const TOTAL_QUESTIONS = 20;
@@ -322,8 +316,8 @@ export function registerDiagnosticMock(mock) {
       sessionId: nextDiagnosticId * 100,
       startedAt: new Date().toISOString(),
       completedAt: null,
-      answers: new Map(), // questionId -> { answerId, selectedOptionId, correct, skipped, subjectId }
-      mastery: new Map(), // subjectId -> probabilidade estimada
+      answers: new Map(),
+      mastery: new Map(),
       result: null,
     };
     nextDiagnosticId += 1;
@@ -340,7 +334,6 @@ export function registerDiagnosticMock(mock) {
 
   const masteryOf = (subjectId) => diagnostic.mastery.get(subjectId) ?? INITIAL_MASTERY;
 
-  // Mesma ordem de busca do back: área, matéria, faixa. A primeira com questão disponível vence.
   const pickNextQuestion = () => {
     const eligible = [...new Map(CATALOG.map((question) => [question.subjectId, { subjectId: question.subjectId, areaId: question.areaId }])).values()]
       .sort((a, b) => a.areaId - b.areaId || a.subjectId - b.subjectId);
@@ -381,11 +374,10 @@ export function registerDiagnosticMock(mock) {
         areaColor: AREAS.find((area) => area.id === question.areaId).color,
         correct: answer.correct,
         skipped: answer.skipped,
-        tier: question.tier ?? null, // sem faixa (null) pesa como média, igual ao back
+        tier: question.tier ?? null,
       };
     });
 
-  // "Não sei" e erros valem zero e contam como respostas válidas; o peso é a faixa de dificuldade da questão.
   const buildResult = (current) => {
     const scored = scoreDiagnostic(answeredItems(current));
     return {
@@ -431,8 +423,6 @@ export function registerDiagnosticMock(mock) {
     ];
   });
 
-  // POST /sessions/{id}/answers também é usado pelas sessões do plano (mockPlan). Quem registra a rota primeiro
-  // recebe todas as chamadas, então o mock do plano repassa para cá as sessões que não são dele.
   const answerSession = (config) => {
     if (!diagnostic || diagnostic.sessionId !== idFrom(config, /sessions\/(\d+)\//)) return notFound('Study session not found');
     const { questionId, selectedOptionId = null } = bodyOf(config);
@@ -441,7 +431,6 @@ export function registerDiagnosticMock(mock) {
 
     const existing = diagnostic.answers.get(question.id);
     if (existing) {
-      // Reenvio: devolve a mesma resposta sem mexer no domínio (igual ao back).
       const current = masteryOf(question.subjectId);
       return [201, feedback(question, existing, current, current)];
     }

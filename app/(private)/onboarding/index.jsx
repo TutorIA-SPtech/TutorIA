@@ -89,7 +89,6 @@ export default function ObjetivoScreen({
 
   const insets = useSafeAreaInsets();
 
-  // Edição mais próxima, só para informar a data; a escolha é feita no passo da rotina.
   const [proximaEdicao, setProximaEdicao] = useState(null);
   useEffect(() => {
     let montado = true;
@@ -103,8 +102,6 @@ export default function ObjetivoScreen({
     };
   }, []);
 
-  // Primeira tela privada: o que está antes na pilha é público (login/boas-vindas),
-  // então voltar daqui significa sair da conta.
   function voltar() {
     confirmarSaida();
   }
@@ -122,7 +119,6 @@ export default function ObjetivoScreen({
   return (
     <View style={styles.background}>
       <View style={[styles.safeArea, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
-        {/* <StatusBar style="light" /> */}
 
         <View style={styles.brilho} pointerEvents="none" />
 
@@ -293,7 +289,6 @@ export default function ObjetivoScreen({
             </Pressable>
           </View>
 
-          {/* Provisório até existir a tela de Perfil, que deve usar o mesmo useLogout. */}
           <Pressable
             onPress={confirmarSaida}
             hitSlop={8}

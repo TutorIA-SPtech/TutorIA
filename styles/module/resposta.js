@@ -5,7 +5,6 @@ export const styles = StyleSheet.create({
   scroll: { flex: 1 },
   scrollContent: { flexGrow: 1, paddingHorizontal: 24, paddingBottom: 24 },
 
-  // --- Cabeçalho ---
   header: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -26,7 +25,6 @@ export const styles = StyleSheet.create({
     fontWeight: 'bold',
   },
 
-  // --- Resultado ---
   resultadoCard: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -48,7 +46,8 @@ export const styles = StyleSheet.create({
   },
   resultadoTitulo: {
     color: '#FFFFFF',
-    fontSize: 18,
+    fontSize: 15,
+    lineHeight: 21,
     fontWeight: 'bold',
   },
   resultadoSub: {
@@ -61,7 +60,6 @@ export const styles = StyleSheet.create({
     borderRadius: 4,
   },
 
-  // --- Cards de explicação ---
   secoesList: { gap: 14 },
   secaoCard: {
     borderWidth: 1,
@@ -91,16 +89,15 @@ export const styles = StyleSheet.create({
     letterSpacing: 1,
   },
   secaoTexto: {
-    color: '#FFFFFF',
-    fontSize: 14,
-    lineHeight: 22,
+    color: '#E0E3EB',
+    fontSize: 13.5,
+    lineHeight: 20,
   },
   secaoDestaque: {
     color: '#57DDA9',
     fontWeight: 'bold',
   },
 
-  // --- O que muda no plano ---
   mapaHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -145,7 +142,6 @@ export const styles = StyleSheet.create({
     fontWeight: 'bold',
   },
 
-  // --- Botão fixo no rodapé ---
   footer: {
     paddingHorizontal: 24,
     paddingTop: 12,

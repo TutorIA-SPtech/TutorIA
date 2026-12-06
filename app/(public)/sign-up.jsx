@@ -99,7 +99,6 @@ export default function CadastroScreen() {
         return;
       }
 
-      // "Continuar com Google" no cadastro também pode ser uma conta que já fez o onboarding.
       const credenciais = await loginWithGoogle(idToken);
       await signIn(credenciais);
       router.replace(homeRouteFor(credenciais.onboardingCompleted));
@@ -136,7 +135,6 @@ export default function CadastroScreen() {
           showsVerticalScrollIndicator={false}
         >
           <View>
-            {/* Cabeçalho de Navegação */}
             <View style={styles.header}>
               <TouchableOpacity style={styles.backButton} onPress={() => router.back()}>
                 <Ionicons name="arrow-back" size={20} color="#FFFFFF" />
@@ -144,7 +142,6 @@ export default function CadastroScreen() {
               <Text style={styles.headerTitle}>Criar conta</Text>
             </View>
 
-            {/* Logo + Título (Novo padrão inspirado no Login) */}
             <View style={styles.headingRow}>
               <Image
                 source={require('../../assets/tuti.png')}
@@ -157,7 +154,6 @@ export default function CadastroScreen() {
               </View>
             </View>
 
-            {/* Formulário */}
             <View style={styles.form}>
               <View style={styles.inputGroup}>
                 <Text style={styles.label}>NOME</Text>
@@ -242,7 +238,6 @@ export default function CadastroScreen() {
                 </View>
                 {erros.password ? <Text style={styles.fieldError} accessibilityLiveRegion="polite">{erros.password}</Text> : null}
 
-                {/* Barrinha de Força da Senha */}
                 <View
                   style={styles.strengthContainer}
                   accessibilityLabel={nivelSenha.label ? `Força da senha: ${nivelSenha.label}` : undefined}
@@ -264,17 +259,14 @@ export default function CadastroScreen() {
 
             {erroGeral ? <Text style={styles.formError} accessibilityRole="alert">{erroGeral}</Text> : null}
 
-            {/* Botão Principal Componentizado */}
             <PrimaryButton title="Criar conta" onPress={enviarFormulario} loading={enviando} />
 
-            {/* Divisor */}
             <View style={styles.dividerContainer}>
               <View style={styles.dividerLine} />
               <Text style={styles.dividerText}>OU</Text>
               <View style={styles.dividerLine} />
             </View>
 
-            {/* Botão Google */}
             {Platform.OS !== 'web' ? (
               <TouchableOpacity
                 style={styles.googleButton}
@@ -287,7 +279,6 @@ export default function CadastroScreen() {
               </TouchableOpacity>
             ) : null}
 
-            {/* Card de Privacidade */}
             <View style={styles.infoCard}>
               <View style={styles.infoHeader}>
                 <View style={styles.iconWrapper}>
@@ -301,7 +292,6 @@ export default function CadastroScreen() {
             </View>
           </View>
 
-          {/* Rodapé dinâmico similar ao Login */}
           <View style={styles.footerRow}>
             <Text style={styles.footerText}>Já tem uma conta? </Text>
             <TouchableOpacity onPress={() => router.push('/login')}>

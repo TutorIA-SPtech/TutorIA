@@ -5,7 +5,6 @@ export const styles = StyleSheet.create({
   scroll: { flex: 1 },
   scrollContent: { flexGrow: 1, paddingHorizontal: 24, paddingBottom: 24 },
 
-  // --- Cabeçalho ---
   headerTitle: {
     color: '#FFFFFF',
     fontSize: 20,
@@ -13,7 +12,6 @@ export const styles = StyleSheet.create({
     marginBottom: 20,
   },
 
-  // --- Card da nota ---
   notaCard: {
     borderWidth: 1,
     borderRadius: 24,
@@ -63,7 +61,6 @@ export const styles = StyleSheet.create({
     borderRadius: 4,
   },
 
-  // --- Acertos por assunto ---
   secaoLabel: {
     color: '#5C668A',
     fontSize: 12,
@@ -88,7 +85,6 @@ export const styles = StyleSheet.create({
     fontWeight: 'bold',
   },
 
-  // --- Recado do Tuti ---
   recadoCard: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -114,7 +110,6 @@ export const styles = StyleSheet.create({
     lineHeight: 22,
   },
 
-  // --- Rodapé fixo ---
   footer: {
     paddingHorizontal: 24,
     paddingTop: 12,

@@ -1,36 +1,25 @@
-// Camada HTTP do diagnóstico. Contrato completo no back: tutoria/docs/diagnostico-contrato.md
-//
-// ATENÇÃO: ajuste esta linha se o seu cliente axios tiver outro caminho/nome de export.
-import api from './api';
+import { apiRequest } from './apiClient';
 
-const unwrap = (response) => response.data;
+const networkErrorMessage = 'Não foi possível falar com o servidor. Confira a conexão.';
 
 export const diagnosticApi = {
-  // Idempotente: devolve o diagnóstico em andamento ou cria um novo.
-  start: () => api.post('/api/v1/diagnostics').then(unwrap),
+  start: () => apiRequest('/api/v1/diagnostics', { method: 'POST', networkErrorMessage }),
 
-  // 404 quando não há diagnóstico em andamento.
-  current: () => api.get('/api/v1/diagnostics/current').then(unwrap),
+  current: () => apiRequest('/api/v1/diagnostics/current', { method: 'GET', networkErrorMessage }),
 
-  // Devolve sempre a mesma questão até que ela seja respondida.
   nextQuestion: (diagnosticId) =>
-    api.get(`/api/v1/diagnostics/${diagnosticId}/next-question`).then(unwrap),
+    apiRequest(`/api/v1/diagnostics/${diagnosticId}/next-question`, { method: 'GET', networkErrorMessage }),
 
-  // selectedOptionId: null = "Não sei responder" (resposta válida, conta como errada).
-  // Idempotente por (sessão, questão): reenviar é seguro.
   answer: (sessionId, { questionId, selectedOptionId, responseTimeMs, hintUsed = false }) =>
-    api
-      .post(`/api/v1/sessions/${sessionId}/answers`, {
-        questionId,
-        selectedOptionId,
-        responseTimeMs,
-        hintUsed,
-      })
-      .then(unwrap),
+    apiRequest(`/api/v1/sessions/${sessionId}/answers`, {
+      method: 'POST',
+      data: { questionId, selectedOptionId, responseTimeMs, hintUsed },
+      networkErrorMessage,
+    }),
 
-  // Idempotente: chamar de novo devolve o mesmo resultado.
-  complete: (diagnosticId) => api.post(`/api/v1/diagnostics/${diagnosticId}/completion`).then(unwrap),
+  complete: (diagnosticId) =>
+    apiRequest(`/api/v1/diagnostics/${diagnosticId}/completion`, { method: 'POST', networkErrorMessage }),
 };
 
-export const apiErrorCode = (error) => error?.response?.data?.code ?? null;
-export const apiErrorStatus = (error) => error?.response?.status ?? null;
+export const apiErrorCode = (error) => error?.code ?? error?.response?.data?.code ?? null;
+export const apiErrorStatus = (error) => error?.status ?? error?.response?.status ?? null;

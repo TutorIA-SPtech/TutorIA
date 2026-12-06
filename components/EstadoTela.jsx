@@ -1,6 +1,5 @@
 import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
-// Carregando ou erro de uma tela que depende do back. Com `erro`, mostra a mensagem e, se houver, as ações.
 export default function EstadoTela({ erro = null, onTentar, textoTentar = 'Tentar novamente', acaoExtra = null }) {
   if (!erro) {
     return (

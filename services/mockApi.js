@@ -8,7 +8,6 @@ const INITIAL_PROGRESS = {
   studiedToday: false,
 };
 
-// Mesmas edições semeadas no back (V1__account.sql).
 const EXAM_EDITIONS = [
   { id: 1, label: 'ENEM 2026', name: 'ENEM', year: 2026, firstDayDate: '2026-11-08', secondDayDate: '2026-11-15', confirmed: true },
   { id: 2, label: 'ENEM 2027', name: 'ENEM', year: 2027, firstDayDate: '2027-11-07', secondDayDate: '2027-11-14', confirmed: false },
@@ -19,7 +18,6 @@ function hojeIso() {
   return `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, '0')}-${String(hoje.getDate()).padStart(2, '0')}`;
 }
 
-// Espelha ExamEdition#countdown do back: conta até o 1º dia.
 function contagem(edicao) {
   const [ano, mes, dia] = edicao.firstDayDate.split('-').map(Number);
   const hoje = new Date();
@@ -82,7 +80,6 @@ function createState() {
   return {
     studyProfile: null,
     conversations: [],
-    // Contador próprio: com conversas apagadas, length + 1 repetiria ids.
     nextConversationId: 1,
     aiUsage: INITIAL_AI_USAGE.map((category) => ({ ...category })),
   };
@@ -102,7 +99,6 @@ function demoAnswer(question, hasImage = false) {
   return `Modo demonstração: recebi seu pedido sobre "${question.trim()}". A integração com o provedor de IA ainda está pendente; esta resposta é uma fixture local para testar a conversa.`;
 }
 
-// O FormData do React Native não tem .get(): os campos ficam em _parts.
 function readFormField(data, name) {
   if (data && typeof data.get === 'function') {
     const value = data.get(name);
@@ -118,7 +114,6 @@ export function installMockApi(api, MockAdapter) {
 
   mock.onAny(/\/api\/v1\/auth\//).passThrough();
 
-  // onboardingCompleted segue a mesma regra do back: vira true quando a rotina é salva.
   mock.onGet('/api/v1/user').reply(() => [200, {
     id: 1,
     name: 'Aluno demo',
@@ -181,7 +176,6 @@ export function installMockApi(api, MockAdapter) {
     usageDate: new Date().toISOString().slice(0, 10),
     categories: state.aiUsage.map((category) => ({ ...category })),
   }]);
-  // Resposta compartilhada entre o pedido só com texto e o pedido com foto.
   const replyToTutor = (question, conversationId, hasImage) => {
     let conversation = null;
     if (conversationId !== null) {
@@ -253,8 +247,6 @@ export function installMockApi(api, MockAdapter) {
       : [404, { message: 'Conversation not found' }];
   });
 
-  // Plano, módulos, sessões de tópico, avaliação e revisão. As respostas de sessões que não são do plano
-  // (diagnóstico) seguem para o mock do diagnóstico, registrado logo depois.
   let diagnosticMock = null;
   installPlanMocks(mock, state, { answerOtherSession: (config) => diagnosticMock.answerSession(config) });
   diagnosticMock = registerDiagnosticMock(mock);

@@ -71,7 +71,6 @@ export default function IntroScreen() {
           <FeatureItem icon="sparkles-outline" text="Peça o que quiser à IA" />
         </View>
 
-        {/* Rodapé agora faz parte do fluxo do Scroll */}
         <View style={styles.footer}>
           <PrimaryButton
             title="Criar minha conta"

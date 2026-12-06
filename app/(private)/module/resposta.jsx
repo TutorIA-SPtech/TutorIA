@@ -18,9 +18,6 @@ import {
   voltarAoModulo,
 } from '../../../services/planNavigation';
 
-// Feedback de acerto. Dados: resposta de POST /sessions/{id}/answers (3.6), montada pela questão.
-// A explicação vem de POST /answers/{id}/explanation só quando o aluno pede (cota EXPLANATION).
-
 const TEMAS = {
   verde: {
     cor: '#57DDA9',
@@ -109,7 +106,6 @@ export default function RespostaScreen() {
         contentContainerStyle={[styles.scrollContent, { paddingTop: insets.top + 16 }]}
         showsVerticalScrollIndicator={false}
       >
-        {/* Cabeçalho */}
         <View style={styles.header}>
           <TouchableOpacity style={styles.closeButton} onPress={sair}>
             <Ionicons name="close" size={20} color="#FFFFFF" />
@@ -119,7 +115,6 @@ export default function RespostaScreen() {
           </Text>
         </View>
 
-        {/* Resultado */}
         <View
           style={[
             styles.resultadoCard,
@@ -139,7 +134,6 @@ export default function RespostaScreen() {
           <View style={[styles.confete, { top: 36, right: 34, width: 5, height: 5, backgroundColor: '#FF8A65' }]} />
         </View>
 
-        {/* Explicações */}
         <View style={styles.secoesList}>
           <CardSecao numero={1} titulo="POR QUE ESTÁ CERTA" tema="verde">
             {explicacao ? (
@@ -193,7 +187,6 @@ export default function RespostaScreen() {
         </View>
       </ScrollView>
 
-      {/* Botão fixo no rodapé */}
       <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 16) }]}>
         <PrimaryButton
           title={acabou ? 'Voltar ao módulo' : 'Próxima questão'}

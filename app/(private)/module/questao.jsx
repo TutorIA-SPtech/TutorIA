@@ -7,6 +7,7 @@ import { Ionicons } from '@expo/vector-icons';
 import PrimaryButton from '../../../components/Button';
 import DotGridBackground from '../../../components/DotGridBackground';
 import EstadoTela from '../../../components/EstadoTela';
+import Enunciado from '../../../components/Enunciado';
 import { useMensagem } from '../../../components/CaixaMensagem';
 import { styles } from '../../../styles/module/questao';
 import { ApiError } from '../../../services/apiClient';
@@ -18,10 +19,6 @@ import {
   ROTAS_PLANO,
   voltarAoModulo,
 } from '../../../services/planNavigation';
-
-// Contratos: GET /sessions/{id}/next-question (3.5) e POST /sessions/{id}/answers (3.6).
-// Serve o tópico (STUDY/PRACTICE) e a avaliação (ASSESSMENT). Na avaliação não há tela de resposta:
-// o aluno só vê o gabarito no resultado do módulo.
 
 const COR_SEGMENTO = {
   respondida: '#5C668A',
@@ -56,7 +53,7 @@ export default function QuestaoScreen() {
   const type = parametro(params.type) || 'STUDY';
   const avaliacao = type === 'ASSESSMENT';
 
-  const [atual, setAtual] = useState(null); // { position, total, question }
+  const [atual, setAtual] = useState(null);
   const [erro, setErro] = useState(null);
   const [opcaoSelecionada, setOpcaoSelecionada] = useState(null);
   const [enviando, setEnviando] = useState(false);
@@ -84,7 +81,6 @@ export default function QuestaoScreen() {
     try {
       const proxima = await getNextQuestion(sessionId);
       if (!proxima) {
-        // 204: acabaram as questões. Avaliação → resultado; tópico → volta ao módulo.
         if (avaliacao) await concluirAvaliacao();
         else voltarAoModulo(router, moduleId);
         return;
@@ -232,7 +228,6 @@ export default function QuestaoScreen() {
         contentContainerStyle={[styles.scrollContent, { paddingTop: insets.top + 16 }]}
         showsVerticalScrollIndicator={false}
       >
-        {/* Cabeçalho */}
         <View style={styles.header}>
           <TouchableOpacity style={styles.closeButton} onPress={sair}>
             <Ionicons name="close" size={20} color="#FFFFFF" />
@@ -245,7 +240,6 @@ export default function QuestaoScreen() {
           </View>
         </View>
 
-        {/* Progresso da sessão */}
         <View style={styles.segmentosRow}>
           {Array.from({ length: total }).map((_, segmentoIndex) => (
             <View
@@ -255,7 +249,6 @@ export default function QuestaoScreen() {
           ))}
         </View>
 
-        {/* Assunto e área (o contrato não traz a prova de origem da questão) */}
         <View style={styles.metaRow}>
           <View style={styles.temaPill}>
             <Text style={styles.temaText}>{question.subjectName}</Text>
@@ -263,10 +256,8 @@ export default function QuestaoScreen() {
           <Text style={styles.provaText}>{ROTULO_TIPO[type] ?? question.areaName}</Text>
         </View>
 
-        {/* Enunciado */}
-        <Text style={styles.enunciado}>{question.statement}</Text>
+        <Enunciado texto={question.statement} style={styles.enunciado} />
 
-        {/* Alternativas */}
         <View style={styles.opcoesList}>
           {question.options.map((opcao) => {
             const ativa = opcaoSelecionada === opcao.id;
@@ -289,7 +280,6 @@ export default function QuestaoScreen() {
         </View>
       </ScrollView>
 
-      {/* Rodapé fixo */}
       <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 16) }]}>
         <TouchableOpacity style={styles.dicaButton} activeOpacity={0.8} onPress={() => console.log('Dica')}>
           <Ionicons name="bulb-outline" size={18} color="#8A91A6" />

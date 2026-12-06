@@ -33,7 +33,6 @@ const OPCOES_TEMPO = [
   { rotulo: '3 h+', minutos: 180 },
 ];
 
-// "api" é o valor de DayOfWeek esperado pelo back
 const DIAS_DA_SEMANA = [
   { id: 'seg', letra: 'S', api: 'MONDAY' },
   { id: 'ter', letra: 'T', api: 'TUESDAY' },
@@ -46,7 +45,6 @@ const DIAS_DA_SEMANA = [
 
 const HORARIO_VALIDO = /^([01]\d|2[0-3]):[0-5]\d$/;
 
-// Dias até o 1º dia da prova ('aaaa-mm-dd'); só para o selo da edição escolhida.
 function calcularDiasRestantes(data) {
   if (!data) return null;
   const [ano, mes, dia] = data.split('-').map(Number);
@@ -56,7 +54,6 @@ function calcularDiasRestantes(data) {
   return dias >= 0 ? dias : null;
 }
 
-// A edição já salva continua na lista mesmo que tenha saído das disponíveis (o back aceita mantê-la).
 function juntarEdicoes(disponiveis, salva) {
   if (!salva || disponiveis.some((edicao) => edicao.id === salva.id)) return disponiveis;
   return [salva, ...disponiveis];
@@ -104,7 +101,6 @@ export default function RotinaScreen() {
         if (!montado) return;
 
         setEdicoes(juntarEdicoes(disponiveis ?? [], perfil?.examEdition));
-        // Sem perfil, já deixa marcada a edição mais próxima.
         setEdicaoId(perfil?.examEdition?.id ?? disponiveis?.[0]?.id ?? null);
 
         if (perfil) {
@@ -114,7 +110,6 @@ export default function RotinaScreen() {
           setDiasEscolhidos(
             DIAS_DA_SEMANA.filter((dia) => perfil.studyDays?.includes(dia.api)).map((dia) => dia.id),
           );
-          // O PUT substitui o perfil inteiro: guardar o curso para não apagá-lo ao salvar.
           setCursoId(perfil.targetCourse?.id ?? null);
         }
 
@@ -148,7 +143,6 @@ export default function RotinaScreen() {
       return;
     }
 
-    // O datetimepicker não funciona na web
     if (Platform.OS === 'web') {
       const resposta = window.prompt('Horário do lembrete (HH:MM)', horario)?.trim();
       if (resposta && HORARIO_VALIDO.test(resposta)) {
@@ -157,7 +151,6 @@ export default function RotinaScreen() {
       return;
     }
 
-    // iOS: o seletor aparece dentro do card
     setSeletorAberto(!seletorAberto);
   };
 
@@ -227,7 +220,6 @@ export default function RotinaScreen() {
     <SafeAreaView style={styles.tela}>
       <StatusBar style="light" />
 
-      {/* Cabecalho */}
       <View style={styles.cabecalho}>
         <Pressable onPress={voltar} style={styles.voltar} hitSlop={10}>
           <Ionicons name="arrow-back" size={15} color={COR.apagado} />
@@ -239,7 +231,6 @@ export default function RotinaScreen() {
       </View>
 
       <ScrollView contentContainerStyle={styles.conteudo}>
-        {/* Barra de progresso do cadastro */}
         <View style={styles.barra}>
           <LinearGradient
             colors={GRADIENTE}
@@ -251,7 +242,6 @@ export default function RotinaScreen() {
 
         <Text style={styles.titulo}>Quanto tempo você tem?</Text>
 
-        {/* Edição da prova: a data oficial vem do back */}
         <View style={styles.grupo}>
           <Text style={styles.rotulo}>EDIÇÃO DA PROVA</Text>
           {edicoes.length === 0 ? (
@@ -289,7 +279,6 @@ export default function RotinaScreen() {
           })}
         </View>
 
-        {/* Tempo por dia */}
         <View style={styles.grupo}>
           <Text style={styles.rotulo}>TEMPO POR DIA</Text>
           <View style={styles.linha}>
@@ -320,7 +309,6 @@ export default function RotinaScreen() {
           </View>
         </View>
 
-        {/* Dias da semana */}
         <View style={styles.grupo}>
           <Text style={styles.rotulo}>DIAS DA SEMANA</Text>
           <View style={styles.linha}>
@@ -351,7 +339,6 @@ export default function RotinaScreen() {
           </View>
         </View>
 
-        {/* Lembrete diario */}
         <LinearGradient
           colors={['rgba(255,255,255,0.07)', 'rgba(255,255,255,0.025)']}
           start={{ x: 0, y: 0 }}
@@ -363,7 +350,6 @@ export default function RotinaScreen() {
               <Ionicons name="notifications-outline" size={15} color={COR.lilas} />
             </View>
             <Text style={styles.cardTitulo}>Lembrete diário</Text>
-            {/* Toggle proprio: o Switch nativo nao aceita gradiente nem bolinha escura */}
             <Pressable onPress={alternarLembrete} hitSlop={8}>
               {lembreteAtivo ? (
                 <LinearGradient
@@ -412,7 +398,6 @@ export default function RotinaScreen() {
 
         {erro ? <Text style={styles.erro}>{erro}</Text> : null}
 
-        {/* Botao continuar */}
         <Pressable
           onPress={continuar}
           disabled={salvando}

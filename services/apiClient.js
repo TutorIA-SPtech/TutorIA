@@ -19,8 +19,6 @@ const fieldMessages = {
   question: 'Escreva sua pergunta com até 2000 caracteres.',
 };
 
-// Códigos do plano de estudos (seção 4 de docs/plano-de-estudos/02-ESPECIFICACAO-TECNICA.md no back).
-// As telas decidem a navegação pelo `code`; a mensagem é o texto padrão para mostrar ao aluno.
 const codeMessages = {
   PLAN_NOT_FOUND: 'Você ainda não tem um plano de estudos. Faça o diagnóstico para gerar o seu.',
   PLAN_NOT_READY: 'Seu plano ainda está sendo preparado.',
@@ -92,7 +90,6 @@ function getApiError(status, problem, unauthorizedMessage) {
     return new ApiError(problem.message, {}, problem.code);
   }
 
-  // O back devolve a cota nesse caso, então o aluno pode tentar de novo sem perder o pedido.
   if (problem?.code === 'AI_UNAVAILABLE') {
     return new ApiError(
       'O Tuti está indisponível agora. Tente de novo em instantes: esse pedido não contou no seu limite.',
@@ -125,7 +122,6 @@ function getApiError(status, problem, unauthorizedMessage) {
     return new ApiError('O serviço está indisponível no momento. Tente novamente mais tarde.', {}, problem?.code ?? null);
   }
 
-  // Mantém o `code` mesmo sem mensagem própria, para a tela poder reagir a ele.
   return new ApiError('Não foi possível concluir a solicitação. Tente novamente.', {}, problem?.code ?? null);
 }
 
@@ -197,7 +193,6 @@ export async function apiRequest(
       unauthorizedMessage,
       networkErrorMessage,
     });
-    // 204 (sem próxima questão, sem revisão pendente, recusa) chega como null para as telas.
     if (response.status === 204 || response.data === '') {
       return null;
     }

@@ -28,7 +28,6 @@ function mensagemDeErro(error, padrao) {
   return error instanceof ApiError ? error.message : padrao;
 }
 
-// Painel com as conversas anteriores do aluno: reabrir, apagar ou começar uma nova.
 export default function HistoricoConversas({ visivel, conversaAtualId, onFechar, onAbrir, onNova, onApagada }) {
   const insets = useSafeAreaInsets();
   const [conversas, setConversas] = useState([]);
@@ -62,7 +61,6 @@ export default function HistoricoConversas({ visivel, conversaAtualId, onFechar,
     }
   }, []);
 
-  // Recarrega sempre que o painel abre: a lista muda a cada pergunta feita no chat.
   useEffect(() => {
     if (visivel) {
       setConfirmandoId(null);
@@ -76,7 +74,6 @@ export default function HistoricoConversas({ visivel, conversaAtualId, onFechar,
     try {
       await deleteConversation(id);
     } catch (error) {
-      // 404: já tinha sido apagada (outro aparelho), então segue como sucesso.
       if (!(error instanceof ApiError && error.status === 404)) {
         setErro(mensagemDeErro(error, 'Não foi possível apagar a conversa.'));
         setApagandoId(null);

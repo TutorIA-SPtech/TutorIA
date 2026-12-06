@@ -83,7 +83,6 @@ const AnimatedProgressBar = ({ targetPercentage, color }) => {
   );
 };
 
-
 export default function ResultsScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();

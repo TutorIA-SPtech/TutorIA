@@ -3,7 +3,6 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 
-
 const ABAS = [
   { name: 'index', label: 'Início', icon: 'home-outline' },
   { name: 'plano', label: 'Plano', icon: 'book-outline' },

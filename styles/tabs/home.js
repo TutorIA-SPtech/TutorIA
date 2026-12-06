@@ -4,7 +4,6 @@ export const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#0A0D14' },
   scrollContent: { flexGrow: 1, paddingHorizontal: 24 },
 
-  // --- Cabeçalho ---
   header: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -64,7 +63,6 @@ export const styles = StyleSheet.create({
     borderColor: 'rgba(255, 255, 255, 0.09)',
   },
 
-  // --- Trilha de hoje ---
   trilhaCard: {
     backgroundColor: '#131620',
     borderWidth: 1,
@@ -131,7 +129,6 @@ export const styles = StyleSheet.create({
     fontWeight: '600',
   },
 
-  // --- Seu domínio ---
   sectionHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -171,7 +168,6 @@ export const styles = StyleSheet.create({
     fontWeight: 'bold',
   },
 
-  // --- Revisar antes de esquecer ---
   revisaoCard: {
     flexDirection: 'row',
     alignItems: 'center',

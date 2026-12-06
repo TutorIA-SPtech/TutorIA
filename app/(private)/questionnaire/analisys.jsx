@@ -49,14 +49,12 @@
     const [currentProgress, setCurrentProgress] = useState(0);
     const [holdReached, setHoldReached] = useState(false);
     const [resultReady, setResultReady] = useState(false);
-    // working | error | missing
     const [status, setStatus] = useState('working');
 
     const progressAnim = useRef(new Animated.Value(0)).current;
     const spinAnim = useRef(new Animated.Value(0)).current;
     const activeRef = useRef(true);
 
-    // Animação: sobe até 80% e espera o resultado de verdade.
     useEffect(() => {
       const spin = Animated.loop(
         Animated.timing(spinAnim, {

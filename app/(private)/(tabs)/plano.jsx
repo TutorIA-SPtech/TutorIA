@@ -13,8 +13,6 @@ import { getPlan } from '../../../services/planApi';
 import { COR_LINHA_MODULO, detalheDoModulo, percentualDe, textoDaPrevisao } from '../../../services/planLabels';
 import { abrirModulo, ROTAS_PLANO, tratarErroDeEntrada } from '../../../services/planNavigation';
 
-// Contrato: GET /user/plan (seção 3.2 da especificação no back).
-
 const NoModulo = ({ modulo }) => {
   if (modulo.status === 'COMPLETED') {
     return (
@@ -52,7 +50,6 @@ const ModuloItem = ({ modulo, ultimo }) => {
   const ativo = modulo.status === 'IN_PROGRESS';
   const titulo = `Módulo ${modulo.number} · ${modulo.title}`;
   const detalhe = detalheDoModulo(modulo);
-  // O aluno pode abrir qualquer módulo para ver os tópicos; só estuda no que está em andamento (PE-23).
   const abrir = () => abrirModulo(router, modulo.id);
 
   return (
@@ -116,7 +113,6 @@ export default function PlanoScreen() {
     }
   }, [router]);
 
-  // Recarrega ao focar: tópicos, avaliação e revisões mudam o plano em outras telas.
   useFocusEffect(
     useCallback(() => {
       carregar();
@@ -167,7 +163,6 @@ export default function PlanoScreen() {
         showsVerticalScrollIndicator={false}
         bounces={false}
       >
-        {/* Cabeçalho */}
         <View style={styles.header}>
           <Text style={styles.pageTitle}>{plano.title}</Text>
           <TouchableOpacity
@@ -179,7 +174,6 @@ export default function PlanoScreen() {
           </TouchableOpacity>
         </View>
 
-        {/* Ajuste do plano esperando resposta (PE-52). Desenho provisório: G-28. */}
         {plano.pendingRevision ? (
           <TouchableOpacity
             style={styles.revisaoAviso}
@@ -198,7 +192,6 @@ export default function PlanoScreen() {
           </TouchableOpacity>
         ) : null}
 
-        {/* Progresso geral */}
         <View style={styles.progressCard}>
           <View style={styles.progressHeader}>
             <Text style={styles.progressLabel}>PROGRESSO GERAL</Text>
@@ -208,7 +201,6 @@ export default function PlanoScreen() {
           <Text style={styles.progressText}>{textoDaPrevisao(plano)}</Text>
         </View>
 
-        {/* Módulos */}
         <View>
           {modulos.map((modulo, index) => (
             <ModuloItem key={modulo.id} modulo={modulo} ultimo={index === modulos.length - 1} />

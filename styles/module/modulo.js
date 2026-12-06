@@ -5,7 +5,6 @@ export const styles = StyleSheet.create({
   scroll: { flex: 1 },
   scrollContent: { flexGrow: 1, paddingHorizontal: 24, paddingBottom: 24 },
 
-  // --- Cabeçalho ---
   header: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -57,7 +56,6 @@ export const styles = StyleSheet.create({
     fontWeight: '600',
   },
 
-  // --- Lista de tópicos ---
   topicosList: { gap: 12 },
   topicoCard: {
     backgroundColor: 'rgba(19, 22, 32, 0.6)',
@@ -82,7 +80,6 @@ export const styles = StyleSheet.create({
     borderColor: 'rgba(255, 138, 101, 0.3)',
   },
 
-  // --- Ícone à esquerda ---
   icone: {
     width: 36,
     height: 36,
@@ -102,7 +99,6 @@ export const styles = StyleSheet.create({
     fontWeight: 'bold',
   },
 
-  // --- Textos ---
   topicoTextWrap: {
     flex: 1,
     marginLeft: 14,
@@ -130,7 +126,6 @@ export const styles = StyleSheet.create({
   topicoDuracaoAtual: { color: '#9FA8FF' },
   topicoDuracaoAvaliacao: { color: '#FF8A65' },
 
-  // --- Botão fixo no rodapé ---
   footer: {
     paddingHorizontal: 24,
     paddingTop: 12,

@@ -1,6 +1,5 @@
 import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
-// Estado de tela cheia (carregando / erro) no mesmo visual do questionário.
 export default function StateMessage({
   loading = false,
   title,

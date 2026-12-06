@@ -15,15 +15,11 @@ import { ApiError } from '../../../services/apiClient';
 import { getTodayTrack } from '../../../services/planApi';
 import { percentualDe, plural } from '../../../services/planLabels';
 import { ROTAS_PLANO, seguirResume } from '../../../services/planNavigation';
+import { getMastery } from '../../../services/progressApi';
+import { montarAreas } from '../../../utils/dominio';
 import { useMensagem } from '../../../components/CaixaMensagem';
 
-// Cabeçalho vem de GET /user/home e a trilha de GET /user/plan/today. Domínio e revisão seguem mockados.
 const MOCK_API_RESPONSE = {
-  dominio: [
-    { area: 'Matemática', valor: 64, tendencia: 'up', corBarra: '#9FA8FF', corValor: '#57DDA9' },
-    { area: 'Ciências da natureza', valor: 41, tendencia: 'down', corBarra: '#FF8A65', corValor: '#FF8A65' },
-    { area: 'Humanas', valor: 57, tendencia: 'up', corBarra: '#9FA8FF', corValor: '#8A91A6' },
-  ],
   revisao: { titulo: 'Revisar antes de esquecer', detalhe: 'Funções · há 9 dias' }
 };
 
@@ -36,11 +32,10 @@ export default function HomeScreen() {
   const [data] = useState(MOCK_API_RESPONSE);
   const [cabecalho, setCabecalho] = useState(null);
   const [trilha, setTrilha] = useState(null);
-  // Código do erro da trilha: PLAN_NOT_FOUND (sem plano) ou PLAN_NOT_READY (plano sendo gerado).
+  const [areas, setAreas] = useState(null);
   const [trilhaErro, setTrilhaErro] = useState(null);
   const [abrindo, setAbrindo] = useState(false);
 
-  // Recarrega ao focar: a sequência muda a cada atividade e a contagem muda de um dia para o outro.
   useFocusEffect(
     useCallback(() => {
       let montado = true;
@@ -49,7 +44,12 @@ export default function HomeScreen() {
           if (montado) setCabecalho(home);
         })
         .catch(() => {
-          // Mantém o último cabeçalho carregado; sem ele, a tela mostra os campos vazios.
+        });
+      getMastery()
+        .then((dominio) => {
+          if (montado) setAreas(montarAreas(dominio));
+        })
+        .catch(() => {
         });
       getTodayTrack()
         .then((hoje) => {
@@ -94,7 +94,6 @@ export default function HomeScreen() {
     }
   };
 
-  // Números da trilha (PE-58): tópicos e questões de hoje; com tudo concluído, o item é a avaliação.
   const itensHoje = trilha?.items ?? [];
   const topicosHoje = itensHoje.filter((item) => item.type === 'TOPIC').length;
   const questoesHoje = itensHoje.reduce((total, item) => total + (item.questionCount ?? 0), 0);
@@ -128,7 +127,6 @@ export default function HomeScreen() {
 
       <ScrollView contentContainerStyle={[styles.scrollContent, { paddingTop: insets.top + 16, paddingBottom: 24 }]} showsVerticalScrollIndicator={false} bounces={false}>
 
-        {/* Cabeçalho */}
         <View style={styles.header}>
           <LinearGradient colors={['#C4B4FF', '#929CFE']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.avatar}>
             <Text style={styles.avatarText}>{usuario?.initials ?? ''}</Text>
@@ -139,7 +137,6 @@ export default function HomeScreen() {
               <Text style={styles.greetingSub}>{prova.label} · {descreverContagem(prova)}</Text>
             ) : null}
           </View>
-          {/* Chama apagada: ainda não estudou hoje, a sequência corre risco */}
           <View
             style={styles.streakPill}
             accessibilityLabel={`Sequência de ${sequencia?.current ?? 0} dias`}
@@ -147,7 +144,6 @@ export default function HomeScreen() {
             <Ionicons name="flame" size={14} color={sequencia?.studiedToday ? '#F0B95C' : '#8A91A6'} />
             <Text style={styles.streakText}>{sequencia?.current ?? 0}</Text>
           </View>
-          {/* Provisório até existir a tela de Perfil, que deve usar o mesmo useLogout. */}
           <TouchableOpacity
             onPress={confirmarSaida}
             style={styles.sairBotao}
@@ -159,7 +155,6 @@ export default function HomeScreen() {
           </TouchableOpacity>
         </View>
 
-        {/* Trilha de hoje */}
         <View style={styles.trilhaCard}>
           <View style={styles.trilhaHeader}>
             <Text style={styles.trilhaLabel}>TRILHA DE HOJE</Text>
@@ -197,27 +192,25 @@ export default function HomeScreen() {
           />
         </View>
 
-        {/* Seu domínio */}
         <View style={styles.sectionHeader}>
           <Text style={styles.sectionLabel}>SEU DOMÍNIO</Text>
-          <TouchableOpacity onPress={() => console.log('Ver tudo')}><Text style={styles.sectionLink}>ver tudo</Text></TouchableOpacity>
+          <TouchableOpacity onPress={() => router.navigate('/(private)/(tabs)/progresso')}><Text style={styles.sectionLink}>ver tudo</Text></TouchableOpacity>
         </View>
         <View style={styles.areasList}>
-          {data.dominio.map((item) => (
-            <View key={item.area} style={styles.areaItem}>
+          {areas?.length === 0 ? (
+            <Text style={styles.areaName}>Responda o diagnóstico para ver seu domínio em cada área.</Text>
+          ) : null}
+          {(areas ?? []).map((item) => (
+            <View key={item.nome} style={styles.areaItem}>
               <View style={styles.areaHeader}>
-                <Text style={styles.areaName}>{item.area}</Text>
-                <View style={styles.areaValueRow}>
-                  <Text style={[styles.areaScore, { color: item.corValor }]}>{item.valor}%</Text>
-                  <Ionicons name={item.tendencia === 'up' ? 'arrow-up' : 'arrow-down'} size={12} color={item.corValor} />
-                </View>
+                <Text style={styles.areaName}>{item.nome}</Text>
+                <Text style={[styles.areaScore, { color: item.cor }]}>{item.pct}%</Text>
               </View>
-              <AnimatedProgressBar targetPercentage={item.valor} color={item.corBarra} />
+              <AnimatedProgressBar targetPercentage={item.pct} color={item.cor} />
             </View>
           ))}
         </View>
 
-        {/* Revisar antes de esquecer */}
         <TouchableOpacity style={styles.revisaoCard} activeOpacity={0.8}>
           <View style={styles.revisaoIconWrapper}><Ionicons name="time-outline" size={20} color="#FF8A65" /></View>
           <View style={styles.revisaoTextWrap}>

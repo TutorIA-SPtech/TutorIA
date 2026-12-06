@@ -1,10 +1,3 @@
-// Mock com estado do plano de estudos (EXPO_PUBLIC_API_MOCKS=true).
-// Formato dos JSON: seção 3 de docs/plano-de-estudos/02-ESPECIFICACAO-TECNICA.md (back).
-// Os estados derivados seguem plan/service/query/PlanViewAssembler.java do back.
-//
-// Para testar aprovação e reprovação: nas questões geradas, a alternativa correta é sempre a B.
-// A demonstração usa 3 questões por tópico e 5 na avaliação (o back usa 6 e 10).
-
 const QUESTOES_POR_TOPICO = 3;
 const QUESTOES_AVALIACAO = 5;
 const PROPORCAO_APROVACAO = 0.6;
@@ -28,7 +21,6 @@ const MODULOS = [
   { titulo: 'Cinética', area: AREAS.natureza, topicos: ['Velocidade de reação', 'Fatores da velocidade'] },
 ];
 
-// Questões escritas à mão para alguns assuntos; o resto é gerado.
 const QUESTOES_ESCRITAS = {
   'Cálculo com reagente limitante': [
     {
@@ -124,8 +116,6 @@ export function installPlanMocks(mock, state, { answerOtherSession } = {}) {
     proximoTopico: 5000,
   };
 
-  // ---------- estado derivado (espelha o PlanViewAssembler) ----------
-
   const p = () => plano.atual;
 
   function garantirGeracao() {
@@ -200,8 +190,6 @@ export function installPlanMocks(mock, state, { answerOtherSession } = {}) {
     return { action: 'START_ASSESSMENT', moduleId: m.id, topicId: null, sessionId: null, revisionId: null };
   }
 
-  // ---------- previsão ----------
-
   function perfil() {
     const edicao = state.studyProfile?.examEdition;
     return {
@@ -241,8 +229,6 @@ export function installPlanMocks(mock, state, { answerOtherSession } = {}) {
       },
     };
   }
-
-  // ---------- views (contratos 3.2, 3.3 e 3.11) ----------
 
   function planView() {
     const atual = moduloAtual();
@@ -371,8 +357,6 @@ export function installPlanMocks(mock, state, { answerOtherSession } = {}) {
     };
   }
 
-  // ---------- questões ----------
-
   function questao(id) {
     const topicId = Math.floor(id / 100);
     const indice = id % 100;
@@ -400,7 +384,6 @@ export function installPlanMocks(mock, state, { answerOtherSession } = {}) {
     };
   }
 
-  // Tópico usa as questões 0..n-1; avaliação usa 50..n, para não repetir as que o aluno viu (PE-37).
   const questoesDoTopico = (t) => Array.from({ length: t.questionCount }, (_, k) => t.id * 100 + k);
 
   function novaSessao(dados) {
@@ -419,8 +402,6 @@ export function installPlanMocks(mock, state, { answerOtherSession } = {}) {
     answeredCount: s.respondidas.size,
     theory: null,
   });
-
-  // ---------- revisão ----------
 
   function criarRevisao(m, resultado) {
     const fraco = [...resultado.subjects].sort((a, b) => a.percent - b.percent)[0];
@@ -484,8 +465,6 @@ export function installPlanMocks(mock, state, { answerOtherSession } = {}) {
 
   const semAplicar = ({ aplicar, ...revisao }) => revisao;
 
-  // ---------- rotas ----------
-
   const exigirPlanoPronto = () => {
     if (!garantirGeracao()) return resposta(409, 'PLAN_NOT_READY', 'Plan is being generated');
     return null;
@@ -538,7 +517,6 @@ export function installPlanMocks(mock, state, { answerOtherSession } = {}) {
 
   mock.onPost(/\/api\/v1\/sessions\/\d+\/answers$/).reply((config) => {
     const sessao = plano.sessoes.get(idDaUrl(config, /sessions\/(\d+)/));
-    // Sessão que não é do plano (ex.: a do diagnóstico): quem trata é o outro mock.
     if (!sessao && answerOtherSession) return answerOtherSession(config);
     if (!sessao) return resposta(404, 'SESSION_NOT_FOUND', 'Session not found');
     if (sessao.closed) return resposta(409, 'SESSION_CLOSED', 'Session is closed');
@@ -621,7 +599,6 @@ export function installPlanMocks(mock, state, { answerOtherSession } = {}) {
     if (revisaoPendente()) return resposta(409, 'REVISION_PENDING', 'Revision pending');
     if (m.topics.some((t) => !t.completed)) return resposta(422, 'ASSESSMENT_LOCKED', 'Assessment locked');
 
-    // Pelo menos 1 por tópico, o resto em rodízio (PE-37).
     const ids = [];
     for (let rodada = 0; ids.length < QUESTOES_AVALIACAO; rodada += 1) {
       for (const t of m.topics) {
@@ -646,7 +623,7 @@ export function installPlanMocks(mock, state, { answerOtherSession } = {}) {
       const q = questao(id);
       const item = porAssunto.get(q.subjectId) ?? { subjectId: q.subjectId, name: q.subjectName, correct: 0, total: 0 };
       item.total += 1;
-      if (sessao.respondidas.get(id)?.correct) item.correct += 1; // não respondida = erro (PE-38)
+      if (sessao.respondidas.get(id)?.correct) item.correct += 1;
       porAssunto.set(q.subjectId, item);
     }
     const subjects = [...porAssunto.values()].map((s) => {
@@ -674,7 +651,6 @@ export function installPlanMocks(mock, state, { answerOtherSession } = {}) {
         nextModule = { id: proximo.id, number: proximo.number, title: proximo.title, status: 'IN_PROGRESS' };
         tutorMessage = `Mandou bem! Agora seguimos para ${proximo.title.toLowerCase()}.`;
       } else {
-        // D-15: plano concluído com assuntos a aprender → um novo plano começa a ser gerado.
         p().completed = true;
         planOutcome = 'NEW_PLAN';
         tutorMessage = 'Você concluiu o plano! Estou montando o próximo com o que ainda falta.';

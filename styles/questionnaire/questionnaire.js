@@ -10,7 +10,6 @@ export const styles = StyleSheet.create({
     paddingHorizontal: 24,
     justifyContent: 'space-between', 
   },
-  // --- Header ---
   header: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -37,11 +36,10 @@ export const styles = StyleSheet.create({
     borderRadius: 16,
   },
   timerText: {
-    color: '#8B94F7', // Tom de roxo para o tempo
+    color: '#8B94F7',
     fontSize: 12,
     fontWeight: 'bold',
   },
-  // --- Progresso ---
   progressTrack: {
     height: 4,
     backgroundColor: '#202538',
@@ -51,17 +49,16 @@ export const styles = StyleSheet.create({
   },
   progressFill: {
     height: '100%',
-    backgroundColor: '#9FA8FF', // Cor da barra de progresso preenchida
+    backgroundColor: '#9FA8FF',
     borderRadius: 2,
   },
-  // --- Categoria ---
   categoryBadge: {
     alignSelf: 'flex-start',
     paddingHorizontal: 16,
     paddingVertical: 8,
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: '#2D274A', // Borda levemente roxa
+    borderColor: '#2D274A',
     backgroundColor: 'rgba(45, 39, 74, 0.3)',
     marginBottom: 24,
   },
@@ -70,41 +67,36 @@ export const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: 'bold',
   },
-  // --- Pergunta ---
   questionText: {
-    color: '#FFFFFF',
-    fontSize: 20,
-    lineHeight: 30,
-    fontWeight: '600',
-    marginBottom: 32,
+    marginBottom: 24,
   },
-  // --- Alternativas ---
   optionsContainer: {
-    gap: 16,
-    marginBottom: 40,
+    gap: 10,
+    marginBottom: 32,
   },
   optionCard: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'flex-start',
     backgroundColor: '#131620',
     borderWidth: 1,
     borderColor: '#202538',
-    borderRadius: 20,
-    padding: 16,
+    borderRadius: 16,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
   },
   optionCardSelected: {
-    backgroundColor: 'rgba(159, 168, 255, 0.08)', // Fundo roxo muito sutil
+    backgroundColor: 'rgba(159, 168, 255, 0.08)',
     borderColor: '#9FA8FF',
   },
   optionLetterCircle: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
+    width: 26,
+    height: 26,
+    borderRadius: 13,
     borderWidth: 1,
     borderColor: '#5C668A',
     justifyContent: 'center',
     alignItems: 'center',
-    marginRight: 16,
+    marginRight: 12,
   },
   optionLetterCircleSelected: {
     backgroundColor: '#9FA8FF',
@@ -112,25 +104,26 @@ export const styles = StyleSheet.create({
   },
   optionLetterText: {
     color: '#8A91A6',
-    fontSize: 14,
+    fontSize: 12,
     fontWeight: 'bold',
   },
   optionLetterTextSelected: {
-    color: '#0A0D14', // Letra preta no fundo roxo quando ativo
+    color: '#0A0D14',
   },
   optionText: {
     color: '#E0E3EB',
-    fontSize: 16,
+    fontSize: 14,
+    lineHeight: 20,
     flex: 1,
     fontWeight: '500',
+    paddingTop: 3,
   },
   optionTextSelected: {
     color: '#FFFFFF',
     fontWeight: 'bold',
   },
-  // --- Rodapé (Botões) ---
   footer: {
-    marginTop: 'auto', // Ajuda o flexGrow a empurrar pro final da tela
+    marginTop: 'auto',
     gap: 16,
   },
   primaryButton: {

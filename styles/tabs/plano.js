@@ -4,7 +4,6 @@ export const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#0A0D14' },
   scrollContent: { flexGrow: 1, paddingHorizontal: 24 },
 
-  // --- Cabeçalho ---
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -30,7 +29,6 @@ export const styles = StyleSheet.create({
     fontWeight: 'bold',
   },
 
-  // --- Aviso de revisão pendente (provisório, G-28) ---
   revisaoAviso: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -62,7 +60,6 @@ export const styles = StyleSheet.create({
     marginTop: 2,
   },
 
-  // --- Progresso geral ---
   progressCard: {
     backgroundColor: '#131620',
     borderWidth: 1,
@@ -95,7 +92,6 @@ export const styles = StyleSheet.create({
     marginTop: 14,
   },
 
-  // --- Linha do tempo dos módulos ---
   moduloRow: {
     flexDirection: 'row',
   },
@@ -165,7 +161,6 @@ export const styles = StyleSheet.create({
     marginTop: 4,
   },
 
-  // --- Módulo em andamento ---
   moduloAtivoCard: {
     backgroundColor: '#131620',
     borderWidth: 1,

@@ -14,9 +14,6 @@ import { getAssessmentResult } from '../../../services/planApi';
 import { CORES, HUMOR_TUTI } from '../../../services/planLabels';
 import { parametro, ROTAS_PLANO, voltarAoModulo } from '../../../services/planNavigation';
 
-// Contrato: POST /assessments/{sessionId}/completion e GET /assessments/{sessionId}/result (3.8).
-// A tela não recalcula a aprovação: usa `passed`, `requiredCorrect` e `subjects[].mastered` (PE-39, PE-40).
-
 function lerResultado(texto) {
   if (!texto) return null;
   try {
@@ -34,7 +31,6 @@ export default function ResultadoModuloScreen() {
   const [resultado, setResultado] = useState(() => lerResultado(parametro(params.resultado)));
   const [erro, setErro] = useState(null);
 
-  // Sem o corpo (veio do módulo ou o app foi reaberto), busca o resultado salvo.
   const carregar = useCallback(async () => {
     setErro(null);
     try {
@@ -95,7 +91,6 @@ export default function ResultadoModuloScreen() {
   const corStatus = aprovado ? CORES.verde : CORES.coral;
   const humor = HUMOR_TUTI[resultado.tutorMood] ?? HUMOR_TUTI.CONCERNED;
 
-  // Botão principal: fim do plano (D-15) > revisão a decidir > voltar ao plano.
   let botao = { titulo: 'Voltar ao plano', acao: irParaPlano };
   if (resultado.planOutcome === 'NEW_PLAN') {
     botao = {
@@ -124,13 +119,11 @@ export default function ResultadoModuloScreen() {
         contentContainerStyle={[styles.scrollContent, { paddingTop: insets.top + 16 }]}
         showsVerticalScrollIndicator={false}
       >
-        {/* Cabeçalho */}
         <Text style={styles.headerTitle}>
           Resultado do módulo {resultado.moduleNumber}
           {resultado.attempt > 1 ? ` · tentativa ${resultado.attempt}` : ''}
         </Text>
 
-        {/* Nota */}
         <View
           style={[
             styles.notaCard,
@@ -163,7 +156,6 @@ export default function ResultadoModuloScreen() {
           )}
         </View>
 
-        {/* Acertos por assunto */}
         <Text style={styles.secaoLabel}>ACERTOS POR ASSUNTO</Text>
         <View style={styles.assuntosList}>
           {(resultado.subjects ?? []).map((assunto) => {
@@ -183,7 +175,6 @@ export default function ResultadoModuloScreen() {
           })}
         </View>
 
-        {/* Recado do Tuti */}
         {resultado.tutorMessage ? (
           <View style={styles.recadoCard}>
             <View style={styles.recadoIcone}>
@@ -194,7 +185,6 @@ export default function ResultadoModuloScreen() {
         ) : null}
       </ScrollView>
 
-      {/* Botões fixos no rodapé */}
       <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 16) }]}>
         <PrimaryButton title={botao.titulo} onPress={botao.acao} />
         {!resultado.planOutcome ? (

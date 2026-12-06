@@ -12,7 +12,6 @@ export default function Index() {
   const [destino, setDestino] = useState(null);
   const [erroDestino, setErroDestino] = useState('');
 
-  // Com a sessão restaurada, pergunta ao back se o onboarding já foi feito para não repetir o questionário.
   const decidirDestino = useCallback(async () => {
     setErroDestino('');
     setDestino(null);
@@ -21,7 +20,6 @@ export default function Index() {
       setDestino(homeRouteFor(usuario?.onboardingCompleted === true));
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) {
-        // Token expirado ou inválido: volta para a entrada do app.
         await signOut();
         return;
       }

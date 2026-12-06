@@ -15,9 +15,6 @@ import { acceptRevision, getPendingRevision, rejectRevision } from '../../../ser
 import { formatarData, plural, TIPOS_REVISAO } from '../../../services/planLabels';
 import { ROTAS_PLANO } from '../../../services/planNavigation';
 
-// Contratos: GET /user/plan/pending-revision (3.9), POST /revisions/{id}/accept e /reject (3.10).
-// Nada muda no plano sem o aluno aceitar (PE-53).
-
 function detalheDoItem(item) {
   const partes = [];
   if (item.justification) partes.push(item.justification);
@@ -66,7 +63,7 @@ export default function PlanoAtualizadoScreen() {
   const { mostrarMensagem } = useMensagem();
   const [revisao, setRevisao] = useState(null);
   const [erro, setErro] = useState(null);
-  const [decidindo, setDecidindo] = useState(null); // 'aceitar' | 'recusar'
+  const [decidindo, setDecidindo] = useState(null);
 
   const irParaPlano = useCallback(() => router.dismissTo(ROTAS_PLANO.plano), [router]);
 
@@ -75,7 +72,6 @@ export default function PlanoAtualizadoScreen() {
     try {
       const pendente = await getPendingRevision();
       if (!pendente) {
-        // 204: nada a decidir (já respondida em outro lugar).
         irParaPlano();
         return;
       }
@@ -93,7 +89,6 @@ export default function PlanoAtualizadoScreen() {
     if (decidindo) return;
     setDecidindo(acao);
     try {
-      // Aceitar devolve o plano novo; a aba Plano recarrega ao ganhar foco.
       if (acao === 'aceitar') await acceptRevision(revisao.id);
       else await rejectRevision(revisao.id);
       irParaPlano();
@@ -159,7 +154,6 @@ export default function PlanoAtualizadoScreen() {
         contentContainerStyle={[styles.scrollContent, { paddingTop: insets.top + 16 }]}
         showsVerticalScrollIndicator={false}
       >
-        {/* Cabeçalho */}
         <Text style={styles.headerTitle}>Plano atualizado</Text>
 
         <View style={styles.heroRow}>
@@ -171,17 +165,14 @@ export default function PlanoAtualizadoScreen() {
           </View>
         </View>
 
-        {/* Recado do Tuti (texto padrão; a IA pode reescrever depois, fase 7 do back) */}
         {revisao.tutorMessage ? <Text style={[styles.heroSub, { marginBottom: 16 }]}>{revisao.tutorMessage}</Text> : null}
 
-        {/* Mudanças */}
         <View style={styles.mudancasList}>
           {(revisao.items ?? []).map((mudanca) => (
             <CardMudanca key={mudanca.id} mudanca={mudanca} />
           ))}
         </View>
 
-        {/* Impacto no prazo */}
         <View style={styles.impactoCard}>
           <View style={styles.impactoHeader}>
             <Text style={styles.impactoLabel}>IMPACTO NO PRAZO</Text>
@@ -192,7 +183,6 @@ export default function PlanoAtualizadoScreen() {
         </View>
       </ScrollView>
 
-      {/* Botões fixos no rodapé */}
       <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 16) }]}>
         <PrimaryButton
           title="Aceitar mudanças"

@@ -18,9 +18,6 @@ import {
   voltarAoModulo,
 } from '../../../services/planNavigation';
 
-// Feedback de erro. Dados: resposta de POST /sessions/{id}/answers (3.6), montada pela questão.
-// A explicação vem de POST /answers/{id}/explanation só quando o aluno pede (cota EXPLANATION).
-
 const TEMAS = {
   coral: {
     cor: '#FF8A65',
@@ -121,7 +118,6 @@ export default function RespostaErroScreen() {
         contentContainerStyle={[styles.scrollContent, { paddingTop: insets.top + 16 }]}
         showsVerticalScrollIndicator={false}
       >
-        {/* Cabeçalho */}
         <View style={styles.header}>
           <TouchableOpacity style={styles.closeButton} onPress={sair}>
             <Ionicons name="close" size={20} color="#FFFFFF" />
@@ -131,7 +127,6 @@ export default function RespostaErroScreen() {
           </Text>
         </View>
 
-        {/* Resultado */}
         <View
           style={[
             styles.resultadoCard,
@@ -151,7 +146,6 @@ export default function RespostaErroScreen() {
           </View>
         </View>
 
-        {/* Explicações */}
         <View style={styles.secoesList}>
           <CardSecao numero={1} titulo="POR QUE ERROU" tema="coral">
             {explicacao ? (
@@ -205,7 +199,6 @@ export default function RespostaErroScreen() {
         </View>
       </ScrollView>
 
-      {/* Botão fixo no rodapé */}
       <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 16) }]}>
         <PrimaryButton
           title={acabou ? 'Voltar ao módulo' : 'Próxima questão'}

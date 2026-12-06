@@ -1,6 +1,3 @@
-// Rótulos, cores e formatação do plano. O back manda enums e números crus (princípios C2 e C3 da especificação);
-// texto de tela, cor e ícone ficam aqui, num lugar só.
-
 export const CORES = {
   verde: '#57DDA9',
   lavanda: '#9FA8FF',
@@ -10,7 +7,6 @@ export const CORES = {
   linha: '#202538',
 };
 
-// Cor da linha que sai de cada módulo em direção ao próximo (aba Plano).
 export const COR_LINHA_MODULO = {
   COMPLETED: CORES.verde,
   IN_PROGRESS: CORES.lavanda,
@@ -18,7 +14,6 @@ export const COR_LINHA_MODULO = {
   LOCKED: CORES.linha,
 };
 
-// Item da revisão (tela "Plano atualizado").
 export const TIPOS_REVISAO = {
   ADDED: {
     rotulo: 'ENTROU',
@@ -57,7 +52,6 @@ export const FALHA_GERACAO = {
   INTERNAL_ERROR: 'Algo deu errado ao montar seu plano.',
 };
 
-// "2026-11-02" → "02/11". Lê a data como local para não voltar um dia no fuso do Brasil.
 export function formatarData(iso) {
   if (!iso) return '';
   const [ano, mes, dia] = String(iso).slice(0, 10).split('-');
@@ -65,13 +59,11 @@ export function formatarData(iso) {
   return `${dia}/${mes}`;
 }
 
-// 34.0 → "34%". 33.3 → "33%".
 export function formatarPercentual(valor) {
   if (valor === null || valor === undefined || Number.isNaN(Number(valor))) return '0%';
   return `${Math.round(Number(valor))}%`;
 }
 
-// Domínio do feedback vem de 0 a 1 (masteryBefore/After); o resto do plano vem de 0 a 100.
 export const probabilidadeParaPercentual = (probabilidade) => Math.round(Number(probabilidade ?? 0) * 100);
 
 export const percentualDe = (parte, total) => (total > 0 ? Math.round((parte / total) * 100) : 0);
@@ -97,7 +89,6 @@ export function detalheDoModulo(modulo) {
   }
 }
 
-// Frase da previsão na aba Plano (PE-16, PE-17).
 export function textoDaPrevisao(plano) {
   if (plano.status === 'COMPLETED') {
     return 'Plano concluído. Bom trabalho!';
@@ -119,7 +110,6 @@ export function textoDaPrevisao(plano) {
   return `No ritmo atual você conclui ${plural(-dias, 'dia')} depois da prova. Que tal aumentar o tempo de estudo?`;
 }
 
-// Linha de detalhe do tópico na tela do módulo.
 export function detalheDoTopico(topico) {
   const questoes = plural(topico.questionCount, 'questão', 'questões');
   const partes = [];

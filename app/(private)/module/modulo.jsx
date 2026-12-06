@@ -22,8 +22,6 @@ import {
   tratarErroDeEntrada,
 } from '../../../services/planNavigation';
 
-// Contrato: GET /modules/{id} (seção 3.3 da especificação no back).
-
 const ROTULO_RESUME = {
   CONTINUE_TOPIC: 'Continuar de onde parei',
   START_TOPIC: 'Começar o próximo tópico',
@@ -91,7 +89,6 @@ const TopicoItem = ({ topico, onPress }) => {
   );
 };
 
-// A avaliação é desenhada pelo front como último item da lista, a partir do bloco `assessment`.
 const AvaliacaoItem = ({ avaliacao, onPress }) => (
   <TouchableOpacity
     style={[styles.topicoCard, styles.topicoAvaliacao, avaliacao.status === 'LOCKED' && styles.topicoConcluido]}
@@ -124,7 +121,6 @@ export default function ModuloScreen() {
   const carregar = useCallback(async () => {
     setErro(null);
     try {
-      // Sem id (atalho antigo), abre o módulo atual do plano.
       let id = moduleIdParam;
       if (!id) {
         const plano = await getPlan();
@@ -141,7 +137,6 @@ export default function ModuloScreen() {
     }
   }, [moduleIdParam, router]);
 
-  // Recarrega ao voltar da questão ou do resultado: o progresso muda lá.
   useFocusEffect(
     useCallback(() => {
       carregar();
@@ -174,7 +169,6 @@ export default function ModuloScreen() {
       mostrarMensagem({ tipo: 'info', titulo: 'Ainda não', mensagem: 'Siga a ordem dos tópicos.' });
       return;
     }
-    // CURRENT estuda; COMPLETED abre em modo prática (PE-33).
     executar(() => abrirTopico(router, topico.id));
   };
 
@@ -246,7 +240,6 @@ export default function ModuloScreen() {
         contentContainerStyle={[styles.scrollContent, { paddingTop: insets.top + 16 }]}
         showsVerticalScrollIndicator={false}
       >
-        {/* Cabeçalho */}
         <View style={styles.header}>
           <TouchableOpacity style={styles.backButton} onPress={voltar}>
             <Ionicons name="arrow-back" size={20} color="#FFFFFF" />
@@ -268,7 +261,6 @@ export default function ModuloScreen() {
           </View>
         </View>
 
-        {/* Tópicos + avaliação */}
         <View style={styles.topicosList}>
           {modulo.topics.map((topico) => (
             <TopicoItem key={topico.id} topico={topico} onPress={tocarTopico} />
@@ -277,7 +269,6 @@ export default function ModuloScreen() {
         </View>
       </ScrollView>
 
-      {/* Botão fixo no rodapé: a próxima ação vem pronta do back (C5). */}
       {rotuloResume ? (
         <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 16) }]}>
           <PrimaryButton

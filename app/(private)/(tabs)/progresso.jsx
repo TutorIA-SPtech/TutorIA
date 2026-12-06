@@ -9,21 +9,8 @@ import {
 import { ApiError } from '../../../services/apiClient';
 import { getMastery, getProgress } from '../../../services/progressApi';
 import { getStudyProfile } from '../../../services/studyProfileApi';
+import { dominioGeral, montarAreas } from '../../../utils/dominio';
 
-// Visual de cada área. O back manda só o nome, então o casamento é por trecho do nome.
-const VISUAL_AREAS = [
-  { trecho: 'matem', cor: COR.roxo, barra: 'p' },
-  { trecho: 'lingua', cor: COR.menta, barra: 'k' },
-  { trecho: 'natureza', cor: COR.coral, barra: 's' },
-  { trecho: 'human', cor: COR.ambar, barra: 'w' },
-];
-
-function visualDaArea(nome, indice) {
-  const normalizado = nome.toLowerCase();
-  return VISUAL_AREAS.find((v) => normalizado.includes(v.trecho)) ?? VISUAL_AREAS[indice % VISUAL_AREAS.length];
-}
-
-// 'aaaa-mm-dd' (LocalDate do back) -> dias a partir de hoje
 function diasAte(data) {
   if (!data) return null;
   const [ano, mes, dia] = data.split('-').map(Number);
@@ -33,27 +20,10 @@ function diasAte(data) {
   return dias >= 0 ? dias : null;
 }
 
-function montarAreas(dominio) {
-  return (dominio?.areas ?? []).map((area, indice) => ({
-    nome: area.areaName,
-    pct: Math.round(area.averageProbability * 100),
-    ...visualDaArea(area.areaName, indice),
-  }));
-}
-
-// Média sobre todos os assuntos, como o back faz no resultado do diagnóstico.
-function dominioGeral(dominio) {
-  const assuntos = (dominio?.areas ?? []).flatMap((area) => area.subjects ?? []);
-  if (assuntos.length === 0) return null;
-  const soma = assuntos.reduce((total, assunto) => total + assunto.probability, 0);
-  return Math.round((soma / assuntos.length) * 100);
-}
-
 export default function ProgressoScreen() {
   const [dados, setDados] = useState(null);
   const [erro, setErro] = useState('');
 
-  // Recarrega ao focar: domínio e sequência mudam a cada questão respondida.
   useFocusEffect(
     useCallback(() => {
       let montado = true;
@@ -144,8 +114,6 @@ export default function ProgressoScreen() {
               </View>
             </Contorno>
 
-            {/* Evolução semanal, ganho em 30 dias, chances de ingresso, nota projetada e alavancas
-                ficam fora até o back ter endpoint para esses dados. */}
           </>
         )}
       </ScrollView>

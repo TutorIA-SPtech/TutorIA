@@ -26,12 +26,8 @@ function paraMensagens(historico) {
   }));
 }
 
-// true = só reconhece a fala offline, direto no aparelho (falha se o idioma não estiver baixado no celular).
-// false = usa o reconhecedor do sistema (Apple/Google), que decide se processa no aparelho ou na nuvem.
-// De qualquer forma, o áudio nunca passa pelo backend do TutorIA: só o texto final é enviado.
 const SO_RECONHECIMENTO_NO_APARELHO = false;
 
-// O Tuti não gera questões nem lê anexos: as sugestões pedem só explicações.
 const SUGESTOES = [
   { texto: 'Explique função do 1º grau com um exemplo resolvido', icone: 'lista', cor: COR.lilas, fundo: 'rgba(157,169,255,0.15)' },
   { texto: 'Quais foram as causas da Revolução Industrial?', icone: 'barras', cor: COR.coral, fundo: 'rgba(255,122,89,0.14)' },
@@ -47,13 +43,11 @@ export default function ChatIAScreen() {
   const [conversaId, setConversaId] = useState(null);
   const [carregandoConversa, setCarregandoConversa] = useState(true);
   const [historicoAberto, setHistoricoAberto] = useState(false);
-  // Foto tirada pela câmera: vai junto com a pergunta para o Tuti ler; o back não guarda a imagem.
   const [foto, setFoto] = useState(null);
   const [ouvindo, setOuvindo] = useState(false);
   const ouvindoRef = useRef(false);
   const textoAntesDaFala = useRef('');
   const pulso = useRef(new Animated.Value(0)).current;
-  // Só a última conversa pedida é aplicada na tela, mesmo se uma resposta anterior chegar depois.
   const pedidoConversa = useRef(0);
 
   useEffect(() => {
@@ -131,7 +125,6 @@ export default function ChatIAScreen() {
   const noLimite = cota ? cota.usados >= cota.limite : false;
   const bloqueado = noLimite || enviando || carregandoConversa;
 
-  // ---------- Voz: fala vira texto no campo ----------
   useSpeechRecognitionEvent('start', () => {
     ouvindoRef.current = true;
     setOuvindo(true);
@@ -152,7 +145,6 @@ export default function ChatIAScreen() {
   useSpeechRecognitionEvent('error', (evento) => {
     ouvindoRef.current = false;
     setOuvindo(false);
-    // "aborted" é o cancelamento feito pelo próprio app; "no-speech" é silêncio.
     if (evento.error === 'aborted' || evento.error === 'no-speech') return;
     if (evento.error === 'not-allowed') {
       avisarPermissao('o microfone e o reconhecimento de voz');
@@ -166,7 +158,6 @@ export default function ChatIAScreen() {
     );
   });
 
-  // Anima o botão enquanto grava.
   useEffect(() => {
     if (!ouvindo) {
       pulso.setValue(0);
@@ -182,7 +173,6 @@ export default function ChatIAScreen() {
     return () => animacao.stop();
   }, [ouvindo, pulso]);
 
-  // Sair da aba (ou do app) não pode deixar o microfone aberto.
   useFocusEffect(
     useCallback(() => () => {
       if (ouvindoRef.current) ExpoSpeechRecognitionModule.abort();
@@ -230,7 +220,6 @@ export default function ChatIAScreen() {
     });
   };
 
-  // ---------- Câmera: tira a foto e mostra no chat ----------
   const tirarFoto = async () => {
     if (bloqueado) return;
     cancelarGravacao();
@@ -256,7 +245,6 @@ export default function ChatIAScreen() {
 
   const novaConversa = () => {
     if (enviando) return;
-    // Cancela uma abertura de conversa que ainda esteja carregando.
     pedidoConversa.current += 1;
     setCarregandoConversa(false);
     setHistoricoAberto(false);
@@ -293,7 +281,6 @@ export default function ChatIAScreen() {
       if (error instanceof ApiError && error.code === 'AI_LIMIT_EXCEEDED') {
         setCota((c) => (c ? { ...c, usados: c.limite } : c));
       }
-      // A conversa foi apagada em outro aparelho: a próxima pergunta abre uma nova (o 404 não gasta cota).
       const conversaSumiu = error instanceof ApiError && error.status === 404 && conversaId;
       if (conversaSumiu) {
         setConversaId(null);
@@ -380,7 +367,6 @@ export default function ChatIAScreen() {
         </ScrollView>
 
         <View style={e.rodape}>
-          {/* Anexos de arquivo voltam quando o back ler anexos no chat. */}
           <View style={[tela.linha, { gap: 6 }]}>
             <Pressable onPress={() => setHistoricoAberto(true)} style={[e.novaConversa, tela.linha, { gap: 5 }]} hitSlop={6} disabled={enviando}>
               <Ionicons name="time-outline" size={12} color={COR.lilas} />

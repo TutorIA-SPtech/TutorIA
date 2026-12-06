@@ -5,7 +5,6 @@ export const styles = StyleSheet.create({
   scroll: { flex: 1 },
   scrollContent: { flexGrow: 1, paddingHorizontal: 24, paddingBottom: 24 },
 
-  // --- Cabeçalho ---
   headerTitle: {
     color: '#FFFFFF',
     fontSize: 16,
@@ -35,7 +34,6 @@ export const styles = StyleSheet.create({
     marginTop: 4,
   },
 
-  // --- Cards de mudança ---
   mudancasList: { gap: 12, marginBottom: 12 },
   mudancaCard: {
     borderWidth: 1,
@@ -71,7 +69,6 @@ export const styles = StyleSheet.create({
     marginTop: 6,
   },
 
-  // --- Impacto no prazo ---
   impactoCard: {
     backgroundColor: 'rgba(255, 255, 255, 0.03)',
     borderWidth: 1,
@@ -102,7 +99,6 @@ export const styles = StyleSheet.create({
     marginTop: 12,
   },
 
-  // --- Rodapé fixo ---
   footer: {
     paddingHorizontal: 24,
     paddingTop: 12,

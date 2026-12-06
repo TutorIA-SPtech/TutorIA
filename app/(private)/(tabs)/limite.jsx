@@ -9,7 +9,6 @@ import {
 import { ApiError } from '../../../services/apiClient';
 import { getAiUsage } from '../../../services/aiUsageApi';
 
-// Ordem e rótulos das categorias que o back devolve em /me/ai-usage
 const CATEGORIAS = [
   { categoria: 'EXPLANATION', nome: 'Explicações geradas' },
   { categoria: 'MATERIAL_READING', nome: 'Leituras de material' },
@@ -28,7 +27,6 @@ export default function LimiteScreen() {
   const [usos, setUsos] = useState(null);
   const [erro, setErro] = useState('');
 
-  // Recarrega ao focar: o uso muda sempre que o aluno usa a IA em outra tela.
   useFocusEffect(
     useCallback(() => {
       let montado = true;
@@ -81,7 +79,7 @@ export default function LimiteScreen() {
             <View style={{ gap: 9 }}>
               {usos.map((uso) => {
                 const pct = uso.total > 0 ? Math.round((uso.usado / uso.total) * 100) : 0;
-                const perto = pct >= 80; // perto do limite fica coral
+                const perto = pct >= 80;
                 return (
                   <Contorno key={uso.nome} style={e.item}>
                     <Text style={e.itemNome}>{uso.nome}</Text>

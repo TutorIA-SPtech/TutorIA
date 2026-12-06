@@ -23,7 +23,6 @@ export function MensagemProvider({ children }) {
   }, []);
 
   const abrir = useCallback((opcoes) => {
-    // Uma caixa por vez: a anterior conta como cancelada.
     resolverRef.current?.(false);
     return new Promise((resolve) => {
       resolverRef.current = resolve;

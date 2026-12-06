@@ -1,6 +1,5 @@
 import { apiRequest } from './apiClient';
 
-// Dados da Home. Por enquanto só o cabeçalho: { user, exam, streak }.
 export function getHome() {
   return apiRequest('/api/v1/user/home', {
     method: 'GET',
@@ -8,7 +7,6 @@ export function getHome() {
   });
 }
 
-// Texto ao lado do nome da prova, conforme o status da contagem calculado no back.
 export function descreverContagem(exam) {
   if (!exam) return '';
   if (exam.status === 'EXAM_DAY') return 'é hoje';

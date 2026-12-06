@@ -44,7 +44,6 @@ function guessImageType(uri) {
   return IMAGE_TYPES_BY_EXTENSION[extension] ?? 'image/jpeg';
 }
 
-// A foto vai só para a IA responder: o back não guarda a imagem, apenas o texto da conversa.
 export async function askTutorWithImage(question, conversationId = null, imageUri) {
   const form = new FormData();
   form.append('question', question.trim());
@@ -53,7 +52,6 @@ export async function askTutorWithImage(question, conversationId = null, imageUr
   }
 
   if (Platform.OS === 'web') {
-    // No navegador a foto é um blob/data URI; no celular o FormData aceita { uri, name, type }.
     const blob = await (await fetch(imageUri)).blob();
     form.append('image', blob, 'foto.jpg');
   } else {
@@ -63,7 +61,6 @@ export async function askTutorWithImage(question, conversationId = null, imageUr
   const response = await apiRequest('/api/v1/tutor/requests/image', {
     method: 'POST',
     data: form,
-    // O padrão da instância é JSON: sem isso o back não reconhece o multipart.
     headers: { 'Content-Type': 'multipart/form-data' },
     timeout: 90000,
     networkErrorMessage: 'Não foi possível enviar a foto ao Tuti agora. Confira a conexão e tente novamente.',
@@ -94,7 +91,6 @@ export async function deleteConversation(conversationId) {
   });
 }
 
-// O Page do Spring pode vir com last/totalPages na raiz ou dentro de "page", conforme a versão.
 function hasNextPage(response, page, size, received) {
   if (typeof response?.last === 'boolean') {
     return !response.last;

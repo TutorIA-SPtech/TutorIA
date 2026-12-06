@@ -14,12 +14,13 @@ import { LinearGradient } from "expo-linear-gradient";
 
 import { styles } from "../../../styles/questionnaire/questionnaire";
 import StateMessage from "../../../components/StateMessage";
+import Enunciado from "../../../components/Enunciado";
 import { diagnosticSession } from "../../../services/diagnosticSession";
 import { useDiagnosticSession } from "../../../hooks/useDiagnosticSession";
 import { formatQuestionCategory } from "../../../utils/diagnosticResult";
 
 const ANALYSIS_ROUTE = "/(private)/questionnaire/analisys";
-const TIME_LIMIT_SECONDS = 720;
+const TIME_LIMIT_SECONDS = 30 * 60;
 
 const formatTime = (seconds) => {
   const m = Math.floor(seconds / 60)
@@ -29,8 +30,6 @@ const formatTime = (seconds) => {
   return `${m}:${s}`;
 };
 
-// O relógio re-renderiza só este componente (antes, a tela inteira a cada segundo). Calcula pelo horário de
-// início, então continua certo mesmo se a tela trocar para o estado de erro e voltar.
 const Timer = memo(function Timer({ startedAt }) {
   const [now, setNow] = useState(Date.now());
 
@@ -54,7 +53,6 @@ export default function Questionnaire() {
   const insets = useSafeAreaInsets();
   const { diagnostic } = useDiagnosticSession();
 
-  // loading: primeira carga | ready: aguardando resposta | busy: enviando/buscando a próxima | error
   const [phase, setPhase] = useState("loading");
   const [question, setQuestion] = useState(null);
   const [questionNumber, setQuestionNumber] = useState(1);
@@ -74,7 +72,6 @@ export default function Questionnaire() {
     };
   }, []);
 
-  // Envia o que estiver na fila, busca a próxima questão e mostra. Sem questão = diagnóstico completo.
   const showNextQuestion = useCallback(async () => {
     const next = await diagnosticSession.loadNextQuestion();
     if (!mountedRef.current) return;
@@ -89,7 +86,6 @@ export default function Questionnaire() {
     setPhase("ready");
   }, [router]);
 
-  // start() é idempotente: inicia o diagnóstico ou retoma o que já estava em andamento.
   const begin = useCallback(async () => {
     try {
       await diagnosticSession.start();
@@ -108,7 +104,6 @@ export default function Questionnaire() {
     begin();
   };
 
-  // "Não sei responder" (skipped) é uma resposta válida: segue para o back com selectedOptionId = null.
   const submit = async (skipped) => {
     if (phase !== "ready" || !question || submittingRef.current) return;
     if (!skipped && selectedOptionId === null) return;
@@ -123,7 +118,6 @@ export default function Questionnaire() {
     try {
       await showNextQuestion();
     } catch {
-      // A resposta continua na fila: "Tentar novamente" reenvia sem perder nada.
       if (mountedRef.current) setPhase("error");
     } finally {
       submittingRef.current = false;
@@ -207,7 +201,7 @@ export default function Questionnaire() {
             </Text>
           </View>
 
-          <Text style={styles.questionText}>{question.statement}</Text>
+          <Enunciado texto={question.statement} style={styles.questionText} />
 
           <View style={styles.optionsContainer}>
             {question.options.map((option) => {

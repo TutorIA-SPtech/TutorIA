@@ -11,11 +11,8 @@ import { getPlanStatus, startPlanGeneration } from '../../../services/planApi';
 import { FALHA_GERACAO } from '../../../services/planLabels';
 import { parametro, ROTAS_PLANO } from '../../../services/planNavigation';
 
-// Espera pós-diagnóstico (PE-12): consulta GET /user/plan/status a cada 2 s por até 60 s.
-// Com `novoPlano=1` (vindo do último módulo, D-15), espera um plano ACTIVE em vez do antigo COMPLETED.
 const INTERVALO_MS = 2000;
 const LIMITE_MS = 60000;
-// Logo após concluir o diagnóstico o back ainda responde NONE por um instante (a geração é assíncrona).
 const TOLERANCIA_NONE_MS = 10000;
 
 export default function GerandoPlanoScreen() {
@@ -23,7 +20,6 @@ export default function GerandoPlanoScreen() {
   const insets = useSafeAreaInsets();
   const novoPlano = parametro(useLocalSearchParams().novoPlano) === '1';
 
-  // aguardando | falhou | sem-diagnostico | demorou | erro
   const [fase, setFase] = useState('aguardando');
   const [mensagem, setMensagem] = useState('');
   const [tentando, setTentando] = useState(false);
@@ -54,7 +50,6 @@ export default function GerandoPlanoScreen() {
         setMensagem('Ainda não recebemos seu diagnóstico. Conclua o diagnóstico para o Tuti montar seu plano.');
         return;
       }
-      // GENERATING (ou o plano antigo COMPLETED enquanto o novo nasce).
       if (Date.now() - inicio.current >= LIMITE_MS) {
         setFase('demorou');
         setMensagem('Está demorando mais que o normal. Você pode esperar mais um pouco ou voltar depois.');

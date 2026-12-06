@@ -107,7 +107,7 @@ export default function ConviteScreen() {
         </View>
 
         <Text style={styles.paragrafo}>
-          20 questões curtas, cerca de 12 minutos. Não é prova: serve para eu estimar seu domínio e
+          20 questões, com até 30 minutos. Não é prova: serve para eu estimar seu domínio e
           não te fazer perder tempo com o que você já sabe.
         </Text>
 
