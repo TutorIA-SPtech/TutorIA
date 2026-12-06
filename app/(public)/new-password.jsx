@@ -17,6 +17,7 @@ import DotGridBackground from '../../components/DotGridBackground';
 import { resetPassword } from '../../services/authApi';
 import { ApiError } from '../../services/apiClient';
 import { PASSWORD_STRENGTH_LEVELS, passwordStrength } from '../../utils/authValidation';
+import { useMensagem } from '../../components/CaixaMensagem';
 
 const MAX_SENHA = 72;
 
@@ -27,7 +28,9 @@ const REGRAS = [
 
 export default function NovaSenhaScreen() {
     const router = useRouter();
-    const { email, codigo } = useLocalSearchParams();
+    const { email, codigo, origem } = useLocalSearchParams();
+    const vindoDoPerfil = origem === 'perfil';
+    const { mostrarMensagem } = useMensagem();
     const [senha, setSenha] = useState('');
     const [confirmar, setConfirmar] = useState('');
     const [verSenha, setVerSenha] = useState(false);
@@ -50,7 +53,12 @@ export default function NovaSenhaScreen() {
         setTokenExpirado(false);
         try {
             await resetPassword({ email, token: codigo, newPassword: senha });
-            router.dismissTo({ pathname: '/login', params: { senhaRedefinida: '1' } });
+            if (vindoDoPerfil) {
+                router.dismissTo('/perfil');
+                mostrarMensagem({ tipo: 'sucesso', titulo: 'Senha alterada', mensagem: 'Use a nova senha no próximo login.' });
+            } else {
+                router.dismissTo({ pathname: '/login', params: { senhaRedefinida: '1' } });
+            }
         } catch (error) {
             setTokenExpirado(error instanceof ApiError && error.code === 'INVALID_RESET_TOKEN');
             setErro(error instanceof ApiError
@@ -90,7 +98,7 @@ export default function NovaSenhaScreen() {
                             <TouchableOpacity style={styles.backButton} onPress={() => router.back()}>
                                 <Ionicons name="arrow-back" size={20} color="#FFFFFF" />
                             </TouchableOpacity>
-                            <Text style={styles.headerTitle}>Recuperar senha</Text>
+                            <Text style={styles.headerTitle}>{vindoDoPerfil ? 'Alterar senha' : 'Recuperar senha'}</Text>
                             <Text style={styles.step}>3 de 3</Text>
                         </View>
 
@@ -120,6 +128,7 @@ export default function NovaSenhaScreen() {
                                     onFocus={() => setFocado('senha')}
                                     onBlur={() => setFocado(null)}
                                     placeholderTextColor="#5C668A"
+                                    contextMenuHidden
                                 />
                                 <TouchableOpacity onPress={() => setVerSenha((v) => !v)} hitSlop={10}>
                                     <Ionicons name={verSenha ? 'eye-off-outline' : 'eye-outline'} size={20} color="#5C668A" />
@@ -171,11 +180,15 @@ export default function NovaSenhaScreen() {
                                 editable={!enviando}
                                 secureTextEntry={!verSenha}
                                 autoCapitalize="none"
+                                autoComplete="off"
+                                textContentType="none"
+                                importantForAutofill="no"
                                 onFocus={() => setFocado('confirmar')}
                                 onBlur={() => setFocado(null)}
                                 onSubmitEditing={handleSalvar}
                                 returnKeyType="done"
                                 placeholderTextColor="#5C668A"
+                                contextMenuHidden
                             />
                             {coincidem && <Text style={styles.okText}>As senhas coincidem</Text>}
                             {naoCoincidem && <Text style={styles.errorText}>As senhas não coincidem</Text>}
@@ -185,7 +198,7 @@ export default function NovaSenhaScreen() {
                             <View style={styles.formError}>
                                 <Text style={styles.errorText} accessibilityRole="alert">{erro}</Text>
                                 {tokenExpirado && (
-                                    <TouchableOpacity onPress={() => router.dismissTo('/recover-password')}>
+                                    <TouchableOpacity onPress={() => (vindoDoPerfil ? router.back() : router.dismissTo('/recover-password'))}>
                                         <Text style={styles.linkText}>Pedir novo código</Text>
                                     </TouchableOpacity>
                                 )}

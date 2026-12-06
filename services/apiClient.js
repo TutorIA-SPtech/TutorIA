@@ -17,6 +17,9 @@ const fieldMessages = {
   newPassword: 'A senha deve ter entre 8 e 72 caracteres.',
   token: 'Informe o código recebido por e-mail.',
   question: 'Escreva sua pergunta com até 2000 caracteres.',
+  nickname: 'O apelido pode ter até 30 caracteres.',
+  newEmail: 'Informe um e-mail válido.',
+  currentPassword: 'Digite sua senha atual.',
 };
 
 const codeMessages = {
@@ -84,6 +87,14 @@ function getApiError(status, problem, unauthorizedMessage) {
 
   if (problem?.code === 'EXAM_EDITION_UNAVAILABLE') {
     return new ApiError('Essa edição da prova não está mais disponível. Escolha outra.', {}, problem.code);
+  }
+
+  if (problem?.code === 'INVALID_CURRENT_PASSWORD') {
+    return new ApiError('Senha atual incorreta.', { currentPassword: 'Senha atual incorreta.' }, problem.code);
+  }
+
+  if (problem?.code === 'EMAIL_CHANGE_NOT_ALLOWED') {
+    return new ApiError('Contas criadas com o Google não podem trocar o e-mail.', {}, problem.code);
   }
 
   if (problem?.code === 'MOCK_ENDPOINT_NOT_CONFIGURED') {

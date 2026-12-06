@@ -29,6 +29,7 @@ export default function CadastroScreen() {
   const [nome, setNome] = useState('');
   const [email, setEmail] = useState('');
   const [senha, setSenha] = useState('');
+  const [confirmarSenha, setConfirmarSenha] = useState('');
   const [erros, setErros] = useState({});
   const [erroGeral, setErroGeral] = useState('');
   const [enviando, setEnviando] = useState(false);
@@ -37,6 +38,7 @@ export default function CadastroScreen() {
   const [nomeFocado, setNomeFocado] = useState(false);
   const [emailFocado, setEmailFocado] = useState(false);
   const [senhaFocada, setSenhaFocada] = useState(false);
+  const [confirmarSenhaFocada, setConfirmarSenhaFocada] = useState(false);
 
   const forcaSenha = passwordStrength(senha);
   const nivelSenha = PASSWORD_STRENGTH_LEVELS[forcaSenha];
@@ -57,6 +59,11 @@ export default function CadastroScreen() {
     }
 
     const errosDeValidacao = validateSignUp({ name: nome, email, password: senha });
+    if (!confirmarSenha) {
+      errosDeValidacao.confirmPassword = 'Confirme sua senha.';
+    } else if (confirmarSenha !== senha) {
+      errosDeValidacao.confirmPassword = 'As senhas não coincidem.';
+    }
     setErros(errosDeValidacao);
     setErroGeral('');
     if (Object.keys(errosDeValidacao).length > 0) {
@@ -222,6 +229,7 @@ export default function CadastroScreen() {
                     autoComplete="new-password"
                     accessibilityLabel="Senha"
                     placeholderTextColor="#5C668A"
+                    contextMenuHidden
                   />
                   <TouchableOpacity
                     onPress={() => setMostrarSenha(!mostrarSenha)}
@@ -254,6 +262,31 @@ export default function CadastroScreen() {
                   ))}
                   <Text style={[styles.strengthText, { color: nivelSenha.color }]}>{nivelSenha.label}</Text>
                 </View>
+              </View>
+
+              <View style={styles.inputGroup}>
+                <Text style={styles.label}>CONFIRMAR SENHA</Text>
+                <View style={[styles.passwordContainer, confirmarSenhaFocada && styles.inputActive, erros.confirmPassword && styles.inputError]}>
+                  <TextInput
+                    style={styles.passwordInput}
+                    secureTextEntry={!mostrarSenha}
+                    value={confirmarSenha}
+                    onChangeText={(valor) => atualizarCampo('confirmPassword', valor, setConfirmarSenha)}
+                    onFocus={() => setConfirmarSenhaFocada(true)}
+                    onBlur={() => setConfirmarSenhaFocada(false)}
+                    editable={!enviando}
+                    autoCapitalize="none"
+                    autoComplete="off"
+                    textContentType="none"
+                    importantForAutofill="no"
+                    accessibilityLabel="Confirmar senha"
+                    placeholderTextColor="#5C668A"
+                    contextMenuHidden
+                  />
+                </View>
+                {erros.confirmPassword
+                  ? <Text style={styles.fieldError} accessibilityLiveRegion="polite">{erros.confirmPassword}</Text>
+                  : null}
               </View>
             </View>
 

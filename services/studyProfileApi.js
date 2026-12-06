@@ -16,14 +16,15 @@ export async function getStudyProfile() {
   }
 }
 
-export function saveStudyProfile({ examEditionId, dailyMinutes, studyDays, targetCourseId }) {
+// O PUT substitui o perfil inteiro (upsert), então todos os campos precisam ir juntos.
+export function saveStudyProfile({ examEditionId, dailyMinutes, studyDays, targetCourseName }) {
   return apiRequest(STUDY_PROFILE_PATH, {
     method: 'PUT',
     data: {
       examEditionId,
       dailyMinutes,
       studyDays,
-      targetCourseId: targetCourseId ?? null,
+      targetCourseName: targetCourseName ?? null,
     },
     networkErrorMessage: 'Não foi possível salvar sua rotina. Confira a conexão e tente novamente.',
   });

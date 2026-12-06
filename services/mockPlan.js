@@ -234,14 +234,14 @@ export function installPlanMocks(mock, state, { answerOtherSession } = {}) {
     const atual = moduloAtual();
     const revisao = revisaoPendente();
     const { edicao } = perfil();
-    const curso = state.studyProfile?.targetCourse;
+    const nomeDoCurso = state.studyProfile?.targetCourseName;
     const { progress, forecast } = previsao();
     return {
       id: p().id,
       status: p().completed ? 'COMPLETED' : 'ACTIVE',
       title: `Plano · ${edicao.label}`,
       examEdition: { id: edicao.id, label: edicao.label, firstDayDate: edicao.firstDayDate, dateConfirmed: !!edicao.confirmed },
-      targetCourse: curso ? { id: curso.id, name: curso.name, institution: curso.institutionName, cutoffScore: 712.4 } : null,
+      targetCourse: nomeDoCurso ? { id: null, name: nomeDoCurso, institution: null, cutoffScore: 712.4 } : null,
       progress,
       forecast,
       currentModuleId: atual?.id ?? null,
