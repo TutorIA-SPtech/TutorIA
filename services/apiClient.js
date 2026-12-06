@@ -16,6 +16,9 @@ const fieldMessages = {
   password: 'A senha é obrigatória e deve ter entre 8 e 72 caracteres.',
   newPassword: 'A senha deve ter entre 8 e 72 caracteres.',
   token: 'Informe o código recebido por e-mail.',
+  nickname: 'O apelido pode ter até 30 caracteres.',
+  newEmail: 'Informe um e-mail válido.',
+  currentPassword: 'Digite sua senha atual.',
 };
 
 export class ApiError extends Error {
@@ -51,6 +54,14 @@ function getApiError(status, problem, unauthorizedMessage) {
     return new ApiError('Código inválido ou expirado.', {}, problem.code);
   }
 
+  if (problem?.code === 'INVALID_CURRENT_PASSWORD') {
+    return new ApiError('Senha atual incorreta.', { currentPassword: 'Senha atual incorreta.' }, problem.code);
+  }
+
+  if (problem?.code === 'EMAIL_CHANGE_NOT_ALLOWED') {
+    return new ApiError('Contas criadas com o Google não podem trocar o e-mail.', {}, problem.code);
+  }
+
   if (problem?.code === 'MOCK_ENDPOINT_NOT_CONFIGURED') {
     return new ApiError(problem.message, {}, problem.code);
   }
@@ -71,7 +82,7 @@ function getApiError(status, problem, unauthorizedMessage) {
     return new ApiError('O serviço está indisponível no momento. Tente novamente mais tarde.');
   }
 
-  return new ApiError('Não foi possível concluir a solicitação. Tente novamente.');
+  return new ApiError('Não foi possível concluir a solicitação. Tente novamente.', {}, problem?.code ?? null);
 }
 
 const api = axios.create({
