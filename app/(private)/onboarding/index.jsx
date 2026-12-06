@@ -423,12 +423,12 @@ export default function ObjetivoScreen() {
               </View>
             ) : estatisticas?.sampleSize > 0 ? (
               <Text style={styles.notaCorteTexto}>
-                Mediana: {formatarNota(estatisticas.medianScore)} na ampla
-                concorrência. Vou mirar nisso ao distribuir seu tempo.
+                Mediana: {formatarNota(estatisticas.medianScore)} considerando todas as
+                modalidades de concorrência. Vou mirar nisso ao distribuir seu tempo.
               </Text>
             ) : (
               <Text style={styles.notaCorteVazia}>
-                Ainda não há notas de ampla concorrência de 2025 para este curso.
+                Ainda não há notas de corte de 2025 para este curso.
               </Text>
             )}
           </View>
