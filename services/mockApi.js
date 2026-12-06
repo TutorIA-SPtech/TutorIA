@@ -78,6 +78,7 @@ const INITIAL_ACCOUNT = {
   name: 'Marina Souza',
   nickname: 'Mari',
   email: 'marina.souza@email.com',
+  authProvider: 'EMAIL',
 };
 
 const INITIAL_AI_USAGE = [
@@ -149,7 +150,7 @@ export function installMockApi(api, MockAdapter) {
   mock.onPut('/api/v1/me/account/email').reply((config) => {
     const { newEmail, currentPassword } = parseRequestBody(config);
     if (!currentPassword || currentPassword.length < 8) {
-      return [401, { code: 'INVALID_CREDENTIALS' }];
+      return [422, { code: 'INVALID_CURRENT_PASSWORD', message: 'Senha atual incorreta.' }];
     }
     state.account = { ...state.account, email: newEmail };
     return [200, { accessToken: 'demo', tokenType: 'Bearer', account: { ...state.account } }];

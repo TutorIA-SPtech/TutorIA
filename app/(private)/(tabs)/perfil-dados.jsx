@@ -65,6 +65,7 @@ export default function DadosDaContaScreen() {
   const dadosMudaram = !!original
     && (nomeCompleto !== (original.name ?? '').trim() || (apelido.trim() || null) !== (original.nickname || null));
   const algoMudou = dadosMudaram || emailMudou;
+  const podeTrocarEmail = original?.authProvider !== 'GOOGLE';
 
   function validar() {
     const novo = {};
@@ -99,7 +100,9 @@ export default function DadosDaContaScreen() {
         });
       } else if (error instanceof ApiError && error.code === 'EMAIL_ALREADY_REGISTERED') {
         setErros({ email: 'Este e-mail já está em uso.' });
-      } else if (error instanceof ApiError && error.status === 401) {
+      } else if (error instanceof ApiError && error.code === 'EMAIL_CHANGE_NOT_ALLOWED') {
+        setErros({ email: 'Contas criadas com o Google não podem trocar o e-mail.' });
+      } else if (error instanceof ApiError && (error.code === 'INVALID_CURRENT_PASSWORD' || error.status === 401)) {
         setErros({ senhaAtual: 'Senha atual incorreta.' });
       } else {
         mostrarMensagem({
@@ -170,9 +173,10 @@ export default function DadosDaContaScreen() {
                 style={estiloCampo('email')} value={email} onChangeText={setEmail}
                 onFocus={() => setFocado('email')} onBlur={() => setFocado(null)}
                 keyboardType="email-address" autoCapitalize="none" autoComplete="email" textContentType="emailAddress"
-                editable={!salvando}
+                editable={!salvando && podeTrocarEmail}
               />
               {erros.email ? <Text style={e.erro}>{erros.email}</Text> : null}
+              {!podeTrocarEmail ? <Text style={e.ajuda}>Sua conta entra com o Google, então o e-mail não pode ser trocado aqui.</Text> : null}
             </View>
 
             {emailMudou ? (

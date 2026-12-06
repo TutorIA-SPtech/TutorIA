@@ -23,6 +23,7 @@ export async function getAccount() {
       name: local?.name ?? '',
       nickname: local?.nickname ?? null,
       email: local?.email ?? '',
+      authProvider: null,
       pendenteNoBack: true,
     };
   }

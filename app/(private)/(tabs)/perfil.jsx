@@ -155,11 +155,11 @@ export default function PerfilScreen() {
           </View>
 
           {/* Objetivo */}
-          {perfil?.targetCourse ? (
+          {perfil?.targetCourseName ? (
             <LinearGradient colors={['#C9B6FF', '#9DA9FF']} start={{ x: 0.1, y: 0 }} end={{ x: 0.9, y: 1 }} style={e.objetivo}>
               <Text style={[e.rotulo, { color: '#3D2F7A' }]}>MEU OBJETIVO</Text>
               <Text style={e.objetivoCurso}>
-                {perfil.targetCourse.name}{perfil.targetCourse.institutionName ? ` · ${perfil.targetCourse.institutionName}` : ''}
+                {perfil.targetCourseName}
               </Text>
               {perfil.examDate ? (
                 <Text style={e.objetivoProva}>
