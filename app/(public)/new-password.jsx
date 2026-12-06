@@ -142,6 +142,7 @@ export default function NovaSenhaScreen() {
                                     onFocus={() => setFocado('senha')}
                                     onBlur={() => setFocado(null)}
                                     placeholderTextColor="#5C668A"
+                                    contextMenuHidden
                                 />
                                 <TouchableOpacity onPress={() => setVerSenha((v) => !v)} hitSlop={10}>
                                     <Ionicons name={verSenha ? 'eye-off-outline' : 'eye-outline'} size={20} color="#5C668A" />
@@ -193,11 +194,15 @@ export default function NovaSenhaScreen() {
                                 editable={!enviando}
                                 secureTextEntry={!verSenha}
                                 autoCapitalize="none"
+                                autoComplete="off"
+                                textContentType="none"
+                                importantForAutofill="no"
                                 onFocus={() => setFocado('confirmar')}
                                 onBlur={() => setFocado(null)}
                                 onSubmitEditing={handleSalvar}
                                 returnKeyType="done"
                                 placeholderTextColor="#5C668A"
+                                contextMenuHidden
                             />
                             {coincidem && <Text style={styles.okText}>As senhas coincidem</Text>}
                             {naoCoincidem && <Text style={styles.errorText}>As senhas não coincidem</Text>}
