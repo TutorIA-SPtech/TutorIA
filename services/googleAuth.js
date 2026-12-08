@@ -1,3 +1,5 @@
+/* Integração Google temporariamente desativada.
+
 import { Platform } from 'react-native';
 import {
   GoogleSignin,
@@ -63,7 +65,6 @@ export async function getGoogleIdToken() {
   }
 
   return response.data.idToken;
-
 }
 
 export async function signOutGoogle() {
@@ -77,3 +78,4 @@ export async function signOutGoogle() {
   } catch {
   }
 }
+*/

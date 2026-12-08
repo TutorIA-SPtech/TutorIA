@@ -2,7 +2,8 @@ import { useCallback, useRef } from 'react';
 import { useRouter } from 'expo-router';
 import { useAuth } from '../contexts/AuthContext';
 import { useMensagem } from '../components/CaixaMensagem';
-import { signOutGoogle } from '../services/googleAuth';
+// Integração Google temporariamente desativada:
+// import { signOutGoogle } from '../services/googleAuth';
 
 const TITULO_SAIDA = 'Sair da conta?';
 const MENSAGEM_SAIDA = 'Você voltará para a tela de entrada. Seu progresso salvo continua na sua conta.';
@@ -20,7 +21,7 @@ export function useLogout() {
     saidaEmAndamento.current = true;
 
     try {
-      await signOutGoogle();
+      // await signOutGoogle(); // Reativar junto com a integração Google.
       await signOut();
 
       if (router.canDismiss()) {

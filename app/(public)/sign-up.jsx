@@ -16,8 +16,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import PrimaryButton from '../../components/Button';
 import { useAuth } from '../../contexts/AuthContext';
-import { homeRouteFor, loginWithGoogle, signUp } from '../../services/authApi';
-import { getGoogleIdToken, GoogleAuthError } from '../../services/googleAuth';
+import { signUp } from '../../services/authApi';
+// Integração Google temporariamente desativada:
+// import { homeRouteFor, loginWithGoogle } from '../../services/authApi';
+// import { getGoogleIdToken, GoogleAuthError } from '../../services/googleAuth';
 import { ApiError } from '../../services/apiClient';
 import { PASSWORD_STRENGTH_LEVELS, passwordStrength, validateSignUp } from '../../utils/authValidation';
 
@@ -91,6 +93,7 @@ export default function CadastroScreen() {
     }
   }
 
+  /* Integração Google temporariamente desativada:
   async function entrarComGoogle() {
     if (envioEmAndamento.current) {
       return;
@@ -118,6 +121,7 @@ export default function CadastroScreen() {
       setEnviando(false);
     }
   }
+  */
 
   return (
     <View style={styles.container}>
@@ -294,23 +298,10 @@ export default function CadastroScreen() {
 
             <PrimaryButton title="Criar conta" onPress={enviarFormulario} loading={enviando} />
 
-            <View style={styles.dividerContainer}>
-              <View style={styles.dividerLine} />
-              <Text style={styles.dividerText}>OU</Text>
-              <View style={styles.dividerLine} />
-            </View>
-
-            {Platform.OS !== 'web' ? (
-              <TouchableOpacity
-                style={styles.googleButton}
-                activeOpacity={0.8}
-                onPress={entrarComGoogle}
-                disabled={enviando}
-              >
-                <Ionicons name="logo-google" size={18} color="#A0AFFF" />
-                <Text style={styles.googleButtonText}>Continuar com Google</Text>
-              </TouchableOpacity>
-            ) : null}
+            {/* Integração Google temporariamente desativada:
+            <View style={styles.dividerContainer}>...</View>
+            <TouchableOpacity>...</TouchableOpacity>
+            */}
 
             <View style={styles.infoCard}>
               <View style={styles.infoHeader}>

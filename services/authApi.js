@@ -55,12 +55,14 @@ export async function login({ email, password }) {
   return auth;
 }
 
+/* Integração Google temporariamente desativada:
 export function loginWithGoogle(idToken) {
   return authenticate('/api/v1/auth/google', { idToken }, {
     unauthorizedMessage: 'Não foi possível entrar com o Google. Tente novamente.',
     networkErrorMessage: 'Não foi possível entrar com o Google. Tente novamente.',
   });
 }
+*/
 
 export async function requestPasswordRecovery(email) {
   await apiRequest('/api/v1/auth/password/recovery', {
