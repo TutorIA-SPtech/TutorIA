@@ -7,12 +7,6 @@
     "orientation": "portrait",
     "icon": "./assets/tuti.png",
     "userInterfaceStyle": "light",
-    "newArchEnabled": true,
-    "splash": {
-      "image": "./assets/splash-icon.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#ffffff"
-    },
     "ios": {
       "bundleIdentifier": "com.sptech.tutoria",
       "supportsTablet": true
@@ -40,7 +34,6 @@
           }
         }
       ],
-      "@react-native-google-signin/google-signin",
       "@react-native-community/datetimepicker",
       [
         "expo-image-picker",

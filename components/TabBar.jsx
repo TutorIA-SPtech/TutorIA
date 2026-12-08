@@ -24,14 +24,14 @@ export default function TabBar({ state, navigation }) {
         const handlePress = () => {
           if (!rota) return;
 
-          const evento = navigation.emit({
+          const evento = navigation?.emit?.({
             type: 'tabPress',
             target: rota.key,
             canPreventDefault: true,
           });
 
-          if (!ativa && !evento.defaultPrevented) {
-            navigation.navigate(rota.name, rota.params);
+          if (!ativa && !evento?.defaultPrevented) {
+            navigation?.navigate?.(rota.name, rota.params);
           }
         };
 

@@ -15,8 +15,10 @@ import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import PrimaryButton from '../../components/Button';
 import { useAuth } from '../../contexts/AuthContext';
-import { homeRouteFor, login, loginWithGoogle } from '../../services/authApi';
-import { getGoogleIdToken, GoogleAuthError } from '../../services/googleAuth';
+import { homeRouteFor, login } from '../../services/authApi';
+// Integração Google temporariamente desativada:
+// import { loginWithGoogle } from '../../services/authApi';
+// import { getGoogleIdToken, GoogleAuthError } from '../../services/googleAuth';
 import { ApiError } from '../../services/apiClient';
 import { validateLogin } from '../../utils/authValidation';
 
@@ -73,6 +75,7 @@ export default function LoginScreen() {
         }
     }
 
+    /* Integração Google temporariamente desativada:
     async function entrarComGoogle() {
         if (envioEmAndamento.current) {
             return;
@@ -100,6 +103,7 @@ export default function LoginScreen() {
             setEnviando(false);
         }
     }
+    */
 
     return (
         <View style={styles.container}>
@@ -219,23 +223,10 @@ export default function LoginScreen() {
 
                         <PrimaryButton title="Entrar" onPress={enviarFormulario} loading={enviando} />
 
-                        <View style={styles.dividerContainer}>
-                            <View style={styles.dividerLine} />
-                            <Text style={styles.dividerText}>OU</Text>
-                            <View style={styles.dividerLine} />
-                        </View>
-
-                        {Platform.OS !== 'web' ? (
-                            <TouchableOpacity
-                                style={styles.googleButton}
-                                activeOpacity={0.8}
-                                onPress={entrarComGoogle}
-                                disabled={enviando}
-                            >
-                                <Ionicons name="logo-google" size={18} color="#A0AFFF" />
-                                <Text style={styles.googleButtonText}>Continuar com Google</Text>
-                            </TouchableOpacity>
-                        ) : null}
+                        {/* Integração Google temporariamente desativada:
+                        <View style={styles.dividerContainer}>...</View>
+                        <TouchableOpacity>...</TouchableOpacity>
+                        */}
                     </View>
 
                     <View style={styles.footerRow}>

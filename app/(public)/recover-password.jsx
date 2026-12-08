@@ -117,17 +117,9 @@ export default function RecuperarSenhaScreen() {
 
                         <PrimaryButton title="Enviar código" onPress={handleEnviar} loading={enviando} />
 
-                        <View style={styles.infoCard}>
-                            <View style={styles.infoHeader}>
-                                <View style={styles.infoIconWrapper}>
-                                    <Ionicons name="logo-google" size={16} color="#A0AFFF" />
-                                </View>
-                                <Text style={styles.infoTitle}>Se você entrou com o Google</Text>
-                            </View>
-                            <Text style={styles.infoDescription}>
-                                Não existe senha para redefinir — use "Continuar com Google" na tela de entrada.
-                            </Text>
-                        </View>
+                        {/* Integração Google temporariamente desativada:
+                        <View style={styles.infoCard}>...</View>
+                        */}
                     </View>
 
                     <View style={styles.footerRow}>

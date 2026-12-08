@@ -2,8 +2,6 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Animated, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 
-const AnimatedCircle = Animated.createAnimatedComponent(Circle);
-
 export default function AnimatedCircleProgress({
   score,
   size = 80,
@@ -14,12 +12,14 @@ export default function AnimatedCircleProgress({
 }) {
   const progressAnim = useRef(new Animated.Value(0)).current;
   const [displayScore, setDisplayScore] = useState(0);
+  const [progress, setProgress] = useState(0);
 
   const radius = (size - strokeWidth) / 2;
   const circumference = 2 * Math.PI * radius;
 
   useEffect(() => {
     const listener = progressAnim.addListener(({ value }) => {
+      setProgress(value);
       setDisplayScore(Math.round(value));
     });
 
@@ -32,10 +32,7 @@ export default function AnimatedCircleProgress({
     return () => progressAnim.removeListener(listener);
   }, [score]);
 
-  const strokeDashoffset = progressAnim.interpolate({
-    inputRange: [0, 100],
-    outputRange: [circumference, 0],
-  });
+  const strokeDashoffset = circumference * (1 - progress / 100);
 
   return (
     <View style={{ width: size, height: size, justifyContent: 'center', alignItems: 'center' }}>
@@ -48,7 +45,7 @@ export default function AnimatedCircleProgress({
           strokeWidth={strokeWidth}
           fill="none"
         />
-        <AnimatedCircle
+        <Circle
           stroke={color}
           cx={size / 2}
           cy={size / 2}
