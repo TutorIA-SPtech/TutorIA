@@ -20,7 +20,12 @@ async function authenticate(path, credentials, requestMessages = {}) {
   return {
     accessToken: response.accessToken,
     tokenType: response.tokenType,
+    onboardingCompleted: response.onboardingCompleted === true,
   };
+}
+
+export function homeRouteFor(onboardingCompleted) {
+  return onboardingCompleted ? '/inicio' : '/onboarding';
 }
 
 // Guarda nome/e-mail no aparelho para o Perfil. Nunca derruba o login se falhar.

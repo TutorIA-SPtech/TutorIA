@@ -14,7 +14,6 @@ export const styles = StyleSheet.create({
     alignItems: 'flex-start',
   },
   
-  // --- Progress Ring ---
   progressContainer: {
     alignSelf: 'center',
     width: 160,
@@ -35,7 +34,6 @@ export const styles = StyleSheet.create({
     height: '100%',
   },
 
-  // --- Headings ---
   textHeaderGroup: {
     marginBottom: 40,
   },
@@ -52,7 +50,6 @@ export const styles = StyleSheet.create({
     fontWeight: '500',
   },
 
-  // --- Task List ---
   taskList: {
     gap: 20,
     width: '100%',
@@ -69,15 +66,14 @@ export const styles = StyleSheet.create({
     marginRight: 16,
   },
   taskText: {
-    color: '#5C668A', // Cor padrão quando pendente/carregando
+    color: '#5C668A',
     fontSize: 16,
     fontWeight: '600',
   },
   taskTextDone: {
-    color: '#FFFFFF', // Fica branco puro ao receber o check verde
+    color: '#FFFFFF',
   },
 
-  // --- Spinners e Bolinhas ---
   loadingDashedCircle: {
     width: 22,
     height: 22,
@@ -91,10 +87,9 @@ export const styles = StyleSheet.create({
     height: 22,
     borderRadius: 11,
     borderWidth: 2,
-    borderColor: 'transparent', // Mantém o espaçamento, mas invisível
+    borderColor: 'transparent',
   },
 
-  // --- Footer ---
   footer: {
     marginTop: 40,
   },

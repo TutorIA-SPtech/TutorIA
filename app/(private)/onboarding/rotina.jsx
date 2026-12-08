@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
@@ -9,6 +9,7 @@ import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/d
 import { useLogout } from '../../../hooks/useLogout';
 import { ApiError } from '../../../services/apiClient';
 import { getStudyProfile, saveStudyProfile } from '../../../services/studyProfileApi';
+import { formatarDataDaEdicao, getExamEditions } from '../../../services/examEditionApi';
 import { getStoredReminder, saveStoredReminder } from '../../../services/reminderStorage';
 
 const COR = {
@@ -32,7 +33,6 @@ const OPCOES_TEMPO = [
   { rotulo: '3 h+', minutos: 180 },
 ];
 
-// "api" é o valor de DayOfWeek esperado pelo back
 const DIAS_DA_SEMANA = [
   { id: 'seg', letra: 'S', api: 'MONDAY' },
   { id: 'ter', letra: 'T', api: 'TUESDAY' },
@@ -45,41 +45,18 @@ const DIAS_DA_SEMANA = [
 
 const HORARIO_VALIDO = /^([01]\d|2[0-3]):[0-5]\d$/;
 
-function formatarData(texto) {
-  const digitos = texto.replace(/\D/g, '').slice(0, 8);
-  if (digitos.length <= 2) return digitos;
-  if (digitos.length <= 4) return digitos.slice(0, 2) + ' / ' + digitos.slice(2);
-  return digitos.slice(0, 2) + ' / ' + digitos.slice(2, 4) + ' / ' + digitos.slice(4);
-}
-
-function calcularDiasRestantes(texto) {
-  const partes = texto.replace(/\s/g, '').split('/');
-  if (partes.length !== 3) return null;
-
-  const dia = Number(partes[0]);
-  const mes = Number(partes[1]);
-  const ano = Number(partes[2]);
-  if (!dia || !mes || partes[2].length !== 4) return null;
-
-  const prova = new Date(ano, mes - 1, dia);
-  if (prova.getDate() !== dia || prova.getMonth() !== mes - 1) return null;
-
+function calcularDiasRestantes(data) {
+  if (!data) return null;
+  const [ano, mes, dia] = data.split('-').map(Number);
   const hoje = new Date();
   hoje.setHours(0, 0, 0, 0);
-
-  const dias = Math.round((prova - hoje) / 86400000);
-  return dias > 0 ? dias : null;
+  const dias = Math.round((new Date(ano, mes - 1, dia) - hoje) / 86400000);
+  return dias >= 0 ? dias : null;
 }
 
-// 'dd / mm / aaaa' -> 'aaaa-mm-dd' (LocalDate do back)
-function paraDataDaApi(texto) {
-  const [dia, mes, ano] = texto.replace(/\s/g, '').split('/');
-  return `${ano}-${mes}-${dia}`;
-}
-
-function deDataDaApi(data) {
-  const [ano, mes, dia] = data.split('-');
-  return `${dia} / ${mes} / ${ano}`;
+function juntarEdicoes(disponiveis, salva) {
+  if (!salva || disponiveis.some((edicao) => edicao.id === salva.id)) return disponiveis;
+  return [salva, ...disponiveis];
 }
 
 function horarioParaDate(horario) {
@@ -102,7 +79,8 @@ export default function RotinaScreen() {
   const cursoDaRota = typeof nomeCursoDaRota === 'string' && nomeCursoDaRota.trim()
     ? nomeCursoDaRota.trim()
     : null;
-  const [dataDaProva, setDataDaProva] = useState('');
+  const [edicoes, setEdicoes] = useState([]);
+  const [edicaoId, setEdicaoId] = useState(null);
   const [tempoPorDia, setTempoPorDia] = useState(60);
   const [diasEscolhidos, setDiasEscolhidos] = useState(['seg', 'ter', 'qua', 'qui', 'sex']);
   const [lembreteAtivo, setLembreteAtivo] = useState(true);
@@ -114,7 +92,8 @@ export default function RotinaScreen() {
   const [erro, setErro] = useState('');
   const salvamentoEmAndamento = useRef(false);
 
-  const diasRestantes = calcularDiasRestantes(dataDaProva);
+  const edicaoEscolhida = edicoes.find((edicao) => edicao.id === edicaoId) ?? null;
+  const diasRestantes = calcularDiasRestantes(edicaoEscolhida?.firstDayDate);
   const { confirmarSaida } = useLogout();
 
   useEffect(() => {
@@ -122,14 +101,17 @@ export default function RotinaScreen() {
 
     async function carregarRotina() {
       try {
-        const [perfil, lembrete] = await Promise.all([
+        const [perfil, disponiveis, lembrete] = await Promise.all([
           getStudyProfile(),
+          getExamEditions(),
           getStoredReminder().catch(() => null),
         ]);
         if (!montado) return;
 
+        setEdicoes(juntarEdicoes(disponiveis ?? [], perfil?.examEdition));
+        setEdicaoId(perfil?.examEdition?.id ?? disponiveis?.[0]?.id ?? null);
+
         if (perfil) {
-          setDataDaProva(deDataDaApi(perfil.examDate));
           if (OPCOES_TEMPO.some((opcao) => opcao.minutos === perfil.dailyMinutes)) {
             setTempoPorDia(perfil.dailyMinutes);
           }
@@ -170,7 +152,6 @@ export default function RotinaScreen() {
       return;
     }
 
-    // O datetimepicker não funciona na web
     if (Platform.OS === 'web') {
       const resposta = window.prompt('Horário do lembrete (HH:MM)', horario)?.trim();
       if (resposta && HORARIO_VALIDO.test(resposta)) {
@@ -179,7 +160,6 @@ export default function RotinaScreen() {
       return;
     }
 
-    // iOS: o seletor aparece dentro do card
     setSeletorAberto(!seletorAberto);
   };
 
@@ -191,8 +171,8 @@ export default function RotinaScreen() {
   const continuar = async () => {
     if (salvamentoEmAndamento.current) return;
 
-    if (diasRestantes === null) {
-      setErro('Informe uma data de prova válida e futura.');
+    if (edicaoId === null) {
+      setErro('Escolha a edição da prova.');
       return;
     }
     if (diasEscolhidos.length === 0) {
@@ -205,7 +185,7 @@ export default function RotinaScreen() {
     setErro('');
     try {
       await saveStudyProfile({
-        examDate: paraDataDaApi(dataDaProva),
+        examEditionId: edicaoId,
         dailyMinutes: tempoPorDia,
         studyDays: DIAS_DA_SEMANA.filter((dia) => diasEscolhidos.includes(dia.id)).map((dia) => dia.api),
         targetCourseName: cursoNome,
@@ -253,7 +233,6 @@ export default function RotinaScreen() {
     <SafeAreaView style={styles.tela}>
       <StatusBar style="light" />
 
-      {/* Cabecalho */}
       <View style={styles.cabecalho}>
         <Pressable onPress={voltar} style={styles.voltar} hitSlop={10}>
           <Ionicons name="arrow-back" size={15} color={COR.apagado} />
@@ -281,33 +260,43 @@ export default function RotinaScreen() {
 
         <Text style={styles.titulo}>Quanto tempo você tem?</Text>
 
-        {/* Data da prova */}
         <View style={styles.grupo}>
-          <Text style={styles.rotulo}>DATA DA PROVA</Text>
-          <View style={styles.campo}>
-            <TextInput
-              style={styles.campoTexto}
-              value={dataDaProva}
-              onChangeText={(texto) => setDataDaProva(formatarData(texto))}
-              placeholder="dd / mm / aaaa"
-              placeholderTextColor={COR.apagado}
-              keyboardType="numeric"
-              maxLength={14}
-            />
-            {diasRestantes !== null && (
-              <LinearGradient
-                colors={GRADIENTE}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 1 }}
-                style={styles.selo}
+          <Text style={styles.rotulo}>EDIÇÃO DA PROVA</Text>
+          {edicoes.length === 0 ? (
+            <Text style={styles.campoAjuda}>Nenhuma edição disponível no momento.</Text>
+          ) : null}
+          {edicoes.map((edicao) => {
+            const selecionada = edicao.id === edicaoId;
+            return (
+              <Pressable
+                key={edicao.id}
+                onPress={() => setEdicaoId(edicao.id)}
+                style={[styles.campo, selecionada && styles.campoSelecionado]}
+                accessibilityRole="radio"
+                accessibilityState={{ selected: selecionada }}
               >
-                <Text style={styles.seloTexto}>{diasRestantes} dias</Text>
-              </LinearGradient>
-            )}
-          </View>
+                <View style={styles.edicaoTextos}>
+                  <Text style={styles.campoTexto}>{edicao.label}</Text>
+                  <Text style={styles.campoAjuda}>
+                    1º dia em {formatarDataDaEdicao(edicao.firstDayDate)}
+                    {edicao.confirmed ? '' : ' · data prevista'}
+                  </Text>
+                </View>
+                {selecionada && diasRestantes !== null && (
+                  <LinearGradient
+                    colors={GRADIENTE}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 1 }}
+                    style={styles.selo}
+                  >
+                    <Text style={styles.seloTexto}>{diasRestantes === 0 ? 'hoje' : `${diasRestantes} dias`}</Text>
+                  </LinearGradient>
+                )}
+              </Pressable>
+            );
+          })}
         </View>
 
-        {/* Tempo por dia */}
         <View style={styles.grupo}>
           <Text style={styles.rotulo}>TEMPO POR DIA</Text>
           <View style={styles.linha}>
@@ -338,7 +327,6 @@ export default function RotinaScreen() {
           </View>
         </View>
 
-        {/* Dias da semana */}
         <View style={styles.grupo}>
           <Text style={styles.rotulo}>DIAS DA SEMANA</Text>
           <View style={styles.linha}>
@@ -369,7 +357,6 @@ export default function RotinaScreen() {
           </View>
         </View>
 
-        {/* Lembrete diario */}
         <LinearGradient
           colors={['rgba(255,255,255,0.07)', 'rgba(255,255,255,0.025)']}
           start={{ x: 0, y: 0 }}
@@ -381,7 +368,6 @@ export default function RotinaScreen() {
               <Ionicons name="notifications-outline" size={15} color={COR.lilas} />
             </View>
             <Text style={styles.cardTitulo}>Lembrete diário</Text>
-            {/* Toggle proprio: o Switch nativo nao aceita gradiente nem bolinha escura */}
             <Pressable onPress={alternarLembrete} hitSlop={8}>
               {lembreteAtivo ? (
                 <LinearGradient
@@ -430,7 +416,6 @@ export default function RotinaScreen() {
 
         {erro ? <Text style={styles.erro}>{erro}</Text> : null}
 
-        {/* Botao continuar */}
         <Pressable
           onPress={continuar}
           disabled={salvando}
@@ -535,12 +520,24 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255,255,255,0.04)',
     paddingLeft: 15,
     paddingRight: 10,
-    height: 50,
+    minHeight: 54,
+    paddingVertical: 8,
+  },
+  campoSelecionado: {
+    borderColor: COR.roxo,
+  },
+  edicaoTextos: {
+    flex: 1,
+    gap: 2,
   },
   campoTexto: {
-    flex: 1,
     color: COR.tinta,
     fontSize: 14,
+    fontFamily: 'Archivo_700Bold',
+  },
+  campoAjuda: {
+    color: COR.apagado,
+    fontSize: 11.5,
     fontFamily: 'Archivo_400Regular',
   },
   selo: {

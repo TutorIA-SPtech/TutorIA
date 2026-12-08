@@ -14,6 +14,7 @@ import {
 } from "react-native";
 
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { formatarDataDaEdicao, getExamEditions } from "../../../services/examEditionApi";
 
 import { colors, styles, tint, gradients } from "../../../styles/onboarding";
 import { LinearGradient } from "expo-linear-gradient";
@@ -106,6 +107,19 @@ export default function ObjetivoScreen() {
   const { confirmarSaida } = useLogout();
 
   const insets = useSafeAreaInsets();
+
+  const [proximaEdicao, setProximaEdicao] = useState(null);
+  useEffect(() => {
+    let montado = true;
+    getExamEditions()
+      .then((edicoes) => {
+        if (montado) setProximaEdicao(edicoes?.[0] ?? null);
+      })
+      .catch(() => {});
+    return () => {
+      montado = false;
+    };
+  }, []);
 
   useEffect(() => {
     let ativo = true;
@@ -249,7 +263,6 @@ export default function ObjetivoScreen() {
   return (
     <View style={styles.background}>
       <View style={[styles.safeArea, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
-        {/* <StatusBar style="light" /> */}
 
         <View style={styles.brilho} pointerEvents="none" />
 
@@ -299,7 +312,10 @@ export default function ObjetivoScreen() {
             <View style={styles.provaTexto}>
               <Text style={styles.provaNome}>ENEM</Text>
               <Text style={styles.provaDescricao}>
-                    4 áreas + redação · prova em 08/11/2026
+                4 áreas + redação
+                {proximaEdicao
+                  ? ` · ${proximaEdicao.label} em ${formatarDataDaEdicao(proximaEdicao.firstDayDate)}`
+                  : ""}
               </Text>
             </View>
             <View style={styles.provaCheck}>
@@ -480,7 +496,6 @@ export default function ObjetivoScreen() {
             </Pressable>
           </View>
 
-          {/* Provisório até existir a tela de Perfil, que deve usar o mesmo useLogout. */}
           <Pressable
             onPress={confirmarSaida}
             hitSlop={8}

@@ -1,28 +1,24 @@
 import { StyleSheet } from 'react-native';
 import { styles as base } from './resposta';
 
-// Reaproveita todo o estilo da tela de acerto (resposta.js) e só adiciona
-// o que é específico da variante de erro.
 export const styles = StyleSheet.create({
   ...base,
 
-  // --- Destaque coral dentro do texto (ex.: "sobram 4 g") ---
   secaoDestaqueErro: {
     color: '#FF8A65',
     fontWeight: 'bold',
   },
 
-  // --- Card "A CORRETA" ---
   corretaRow: {
     flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
+    alignItems: 'flex-start',
+    gap: 10,
     marginBottom: 12,
   },
   corretaLetra: {
-    width: 30,
-    height: 30,
-    borderRadius: 15,
+    width: 26,
+    height: 26,
+    borderRadius: 13,
     backgroundColor: '#57DDA9',
     justifyContent: 'center',
     alignItems: 'center',
@@ -33,21 +29,23 @@ export const styles = StyleSheet.create({
     fontWeight: 'bold',
   },
   corretaTitulo: {
+    flex: 1,
     color: '#FFFFFF',
-    fontSize: 20,
-    fontWeight: 'bold',
+    fontSize: 14,
+    lineHeight: 20,
+    fontWeight: '600',
+    paddingTop: 3,
   },
 
-  // --- Card "O CONTEÚDO" ---
   mapaValorErro: {
     color: '#FF8A65',
     fontSize: 13,
     fontWeight: 'bold',
   },
   conteudoTexto: {
-    color: '#FFFFFF',
-    fontSize: 14,
-    lineHeight: 22,
+    color: '#E0E3EB',
+    fontSize: 13.5,
+    lineHeight: 20,
     marginBottom: 18,
   },
 });

@@ -104,7 +104,6 @@ export const styles = StyleSheet.create({
     lineHeight: 22,
   },
 
-  // --- Footer ---
   footer: { marginTop: 'auto' },
   primaryButton: {
     backgroundColor: '#9FA8FF',

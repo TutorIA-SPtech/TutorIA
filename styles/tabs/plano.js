@@ -4,7 +4,6 @@ export const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#0A0D14' },
   scrollContent: { flexGrow: 1, paddingHorizontal: 24 },
 
-  // --- Cabeçalho ---
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -30,7 +29,37 @@ export const styles = StyleSheet.create({
     fontWeight: 'bold',
   },
 
-  // --- Progresso geral ---
+  revisaoAviso: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'rgba(240, 185, 92, 0.08)',
+    borderWidth: 1,
+    borderColor: 'rgba(240, 185, 92, 0.35)',
+    borderRadius: 20,
+    padding: 16,
+    marginBottom: 16,
+    gap: 12,
+  },
+  revisaoAvisoIcone: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: 'rgba(240, 185, 92, 0.16)',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  revisaoAvisoTexto: { flex: 1 },
+  revisaoAvisoTitulo: {
+    color: '#FFFFFF',
+    fontSize: 14,
+    fontWeight: 'bold',
+  },
+  revisaoAvisoSub: {
+    color: '#8A91A6',
+    fontSize: 12,
+    marginTop: 2,
+  },
+
   progressCard: {
     backgroundColor: '#131620',
     borderWidth: 1,
@@ -63,7 +92,6 @@ export const styles = StyleSheet.create({
     marginTop: 14,
   },
 
-  // --- Linha do tempo dos módulos ---
   moduloRow: {
     flexDirection: 'row',
   },
@@ -133,7 +161,6 @@ export const styles = StyleSheet.create({
     marginTop: 4,
   },
 
-  // --- Módulo em andamento ---
   moduloAtivoCard: {
     backgroundColor: '#131620',
     borderWidth: 1,

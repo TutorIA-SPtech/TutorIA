@@ -10,19 +10,7 @@ import {
 import { ApiError } from '../../../services/apiClient';
 import { getAdmissionChance, getMastery, getProgress, getWeeklyEvolution } from '../../../services/progressApi';
 import { getStudyProfile } from '../../../services/studyProfileApi';
-
-// Visual de cada área (protótipo tela 27). O back manda só o nome, então o casamento é por trecho do nome.
-const VISUAL_AREAS = [
-  { trecho: 'matem', cor: COR.roxo, barra: 'p' },
-  { trecho: 'lingua', cor: COR.menta, barra: 'k' },
-  { trecho: 'natureza', cor: COR.coral, barra: 's' },
-  { trecho: 'human', cor: COR.ambar, barra: 'w' },
-];
-
-function visualDaArea(nome, indice) {
-  const normalizado = nome.toLowerCase();
-  return VISUAL_AREAS.find((v) => normalizado.includes(v.trecho)) ?? VISUAL_AREAS[indice % VISUAL_AREAS.length];
-}
+import { dominioGeral, montarAreas } from '../../../utils/dominio';
 
 function diasAte(data) {
   if (!data) return null;
@@ -38,25 +26,6 @@ function corDoPct(area) {
   if (area.delta != null && area.delta < 0) return COR.coral;
   if (area.cor === COR.ambar) return COR.ambar;
   return COR.menta;
-}
-
-function montarAreas(dominio, evolucao) {
-  return (dominio?.areas ?? []).map((area, indice) => {
-    const tendencia = evolucao?.areas?.find((a) => a.areaId === area.areaId || a.areaName === area.areaName);
-    return {
-      nome: area.areaName,
-      pct: Math.round(area.averageProbability * 100),
-      delta: tendencia?.delta30Days ?? null,
-      ...visualDaArea(area.areaName, indice),
-    };
-  });
-}
-
-function dominioGeral(dominio) {
-  const assuntos = (dominio?.areas ?? []).flatMap((area) => area.subjects ?? []);
-  if (assuntos.length === 0) return null;
-  const soma = assuntos.reduce((total, assunto) => total + assunto.probability, 0);
-  return Math.round((soma / assuntos.length) * 100);
 }
 
 function seta(delta) {
@@ -86,7 +55,7 @@ export default function ProgressoScreen() {
             melhorSequencia: progresso?.bestStreakDays ?? 0,
             areas: montarAreas(dominio, evolucao),
             dominio: dominioGeral(dominio),
-            diasAteAProva: diasAte(perfil?.examDate),
+            diasAteAProva: diasAte(perfil?.examEdition?.firstDayDate),
             semanas: (evolucao?.weeks ?? []).map((s) => Math.round(s.averageProbability * 100)),
             ganho30: evolucao?.masteryDelta30Days != null ? Math.round(evolucao.masteryDelta30Days * 100) : null,
             chance,

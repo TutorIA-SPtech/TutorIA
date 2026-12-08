@@ -16,10 +16,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import PrimaryButton from '../../components/Button';
 import { useAuth } from '../../contexts/AuthContext';
-import { loginWithGoogle, signUp } from '../../services/authApi';
+import { homeRouteFor, loginWithGoogle, signUp } from '../../services/authApi';
 import { getGoogleIdToken, GoogleAuthError } from '../../services/googleAuth';
 import { ApiError } from '../../services/apiClient';
-import { validateSignUp } from '../../utils/authValidation';
+import { PASSWORD_STRENGTH_LEVELS, passwordStrength, validateSignUp } from '../../utils/authValidation';
 
 export default function CadastroScreen() {
   const router = useRouter();
@@ -39,6 +39,9 @@ export default function CadastroScreen() {
   const [emailFocado, setEmailFocado] = useState(false);
   const [senhaFocada, setSenhaFocada] = useState(false);
   const [confirmarSenhaFocada, setConfirmarSenhaFocada] = useState(false);
+
+  const forcaSenha = passwordStrength(senha);
+  const nivelSenha = PASSWORD_STRENGTH_LEVELS[forcaSenha];
 
   function atualizarCampo(campo, valor, atualizar) {
     atualizar(valor);
@@ -105,7 +108,7 @@ export default function CadastroScreen() {
 
       const credenciais = await loginWithGoogle(idToken);
       await signIn(credenciais);
-      router.replace('/onboarding');
+      router.replace(homeRouteFor(credenciais.onboardingCompleted));
     } catch (error) {
       setErroGeral(error instanceof ApiError || error instanceof GoogleAuthError
         ? error.message
@@ -139,7 +142,6 @@ export default function CadastroScreen() {
           showsVerticalScrollIndicator={false}
         >
           <View>
-            {/* Cabeçalho de Navegação */}
             <View style={styles.header}>
               <TouchableOpacity style={styles.backButton} onPress={() => router.back()}>
                 <Ionicons name="arrow-back" size={20} color="#FFFFFF" />
@@ -147,7 +149,6 @@ export default function CadastroScreen() {
               <Text style={styles.headerTitle}>Criar conta</Text>
             </View>
 
-            {/* Logo + Título (Novo padrão inspirado no Login) */}
             <View style={styles.headingRow}>
               <Image
                 source={require('../../assets/tuti.png')}
@@ -160,7 +161,6 @@ export default function CadastroScreen() {
               </View>
             </View>
 
-            {/* Formulário */}
             <View style={styles.form}>
               <View style={styles.inputGroup}>
                 <Text style={styles.label}>NOME</Text>
@@ -246,12 +246,21 @@ export default function CadastroScreen() {
                 </View>
                 {erros.password ? <Text style={styles.fieldError} accessibilityLiveRegion="polite">{erros.password}</Text> : null}
 
-                {/* Barrinha de Força da Senha */}
-                <View style={styles.strengthContainer}>
-                  <View style={[styles.strengthBar, styles.strengthBarActive]} />
-                  <View style={[styles.strengthBar, styles.strengthBarActive]} />
-                  <View style={styles.strengthBar} />
-                  <Text style={styles.strengthText}>boa</Text>
+                <View
+                  style={styles.strengthContainer}
+                  accessibilityLabel={nivelSenha.label ? `Força da senha: ${nivelSenha.label}` : undefined}
+                  accessibilityLiveRegion="polite"
+                >
+                  {[1, 2, 3, 4].map((segmento) => (
+                    <View
+                      key={segmento}
+                      style={[
+                        styles.strengthBar,
+                        segmento <= forcaSenha && { backgroundColor: nivelSenha.color },
+                      ]}
+                    />
+                  ))}
+                  <Text style={[styles.strengthText, { color: nivelSenha.color }]}>{nivelSenha.label}</Text>
                 </View>
               </View>
 
@@ -283,17 +292,14 @@ export default function CadastroScreen() {
 
             {erroGeral ? <Text style={styles.formError} accessibilityRole="alert">{erroGeral}</Text> : null}
 
-            {/* Botão Principal Componentizado */}
             <PrimaryButton title="Criar conta" onPress={enviarFormulario} loading={enviando} />
 
-            {/* Divisor */}
             <View style={styles.dividerContainer}>
               <View style={styles.dividerLine} />
               <Text style={styles.dividerText}>OU</Text>
               <View style={styles.dividerLine} />
             </View>
 
-            {/* Botão Google */}
             {Platform.OS !== 'web' ? (
               <TouchableOpacity
                 style={styles.googleButton}
@@ -306,7 +312,6 @@ export default function CadastroScreen() {
               </TouchableOpacity>
             ) : null}
 
-            {/* Card de Privacidade */}
             <View style={styles.infoCard}>
               <View style={styles.infoHeader}>
                 <View style={styles.iconWrapper}>
@@ -320,7 +325,6 @@ export default function CadastroScreen() {
             </View>
           </View>
 
-          {/* Rodapé dinâmico similar ao Login */}
           <View style={styles.footerRow}>
             <Text style={styles.footerText}>Já tem uma conta? </Text>
             <TouchableOpacity onPress={() => router.push('/login')}>
@@ -455,14 +459,12 @@ const styles = StyleSheet.create({
     backgroundColor: '#202538',
     borderRadius: 2,
   },
-  strengthBarActive: {
-    backgroundColor: '#57DDA9',
-  },
   strengthText: {
-    color: '#57DDA9',
     fontSize: 12,
     fontWeight: 'bold',
     marginLeft: 4,
+    minWidth: 40,
+    textAlign: 'right',
   },
   dividerContainer: {
     flexDirection: 'row',

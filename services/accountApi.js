@@ -3,7 +3,7 @@ import { getLocalAccount, saveLocalAccount } from './localAccountStorage';
 import { rotaPendente } from './rotaPendente';
 
 // Contrato completo em BACKEND-HANDOFF.md.
-const ACCOUNT_PATH = '/api/v1/me/account';
+const ACCOUNT_PATH = '/api/v1/user/account';
 
 // Retorna { name, nickname, email, pendenteNoBack }.
 // pendenteNoBack = true quando o back ainda não tem a rota; aí usa a cópia local
@@ -23,12 +23,13 @@ export async function getAccount() {
       name: local?.name ?? '',
       nickname: local?.nickname ?? null,
       email: local?.email ?? '',
+      authProvider: null,
       pendenteNoBack: true,
     };
   }
 }
 
-// PATCH /api/v1/me/account  { name, nickname } -> { name, nickname, email }
+// PATCH /api/v1/user/account  { name, nickname } -> { name, nickname, email }
 export async function updateAccount({ name, nickname }) {
   const conta = await apiRequest(ACCOUNT_PATH, {
     method: 'PATCH',
@@ -39,7 +40,7 @@ export async function updateAccount({ name, nickname }) {
   return conta;
 }
 
-// PUT /api/v1/me/account/email  { newEmail, currentPassword }
+// PUT /api/v1/user/account/email  { newEmail, currentPassword }
 // -> { accessToken, tokenType, account }  (token novo porque o e-mail costuma ser o "subject" do JWT)
 export async function updateEmail({ newEmail, currentPassword }) {
   const resposta = await apiRequest(`${ACCOUNT_PATH}/email`, {

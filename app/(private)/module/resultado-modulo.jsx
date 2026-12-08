@@ -1,46 +1,61 @@
-import React from 'react';
-import { useRouter } from 'expo-router';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
+import React, { useCallback, useEffect, useState } from 'react';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, BackHandler } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import PrimaryButton from '../../../components/Button';
 import DotGridBackground from '../../../components/DotGridBackground';
 import AnimatedProgressBar from '../../../components/AnimatedProgressBar';
+import EstadoTela from '../../../components/EstadoTela';
 import { styles } from '../../../styles/module/resultado-modulo';
+import { ApiError } from '../../../services/apiClient';
+import { getAssessmentResult } from '../../../services/planApi';
+import { CORES, HUMOR_TUTI } from '../../../services/planLabels';
+import { parametro, ROTAS_PLANO, voltarAoModulo } from '../../../services/planNavigation';
 
-// Dados de exemplo enquanto não há integração com a API
-const RESULTADO = {
-  modulo: 2,
-  notaMinima: 6,
-  assuntos: [
-    { nome: 'Mol e massa molar', acertos: 3, total: 3 },
-    { nome: 'Balanceamento', acertos: 3, total: 4 },
-    { nome: 'Reagente limitante', acertos: 1, total: 3 },
-  ],
-  recado: 'Vou reforçar reagente limitante nos próximos dias antes de liberar termoquímica.',
-};
-
-const COR_ACERTO = '#57DDA9';
-const COR_ERRO = '#FF8A65';
-
-// Assunto com 70% ou mais de acerto é considerado dominado
-const corDoAssunto = (assunto) =>
-  assunto.acertos / assunto.total >= 0.7 ? COR_ACERTO : COR_ERRO;
+function lerResultado(texto) {
+  if (!texto) return null;
+  try {
+    return JSON.parse(texto);
+  } catch {
+    return null;
+  }
+}
 
 export default function ResultadoModuloScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const params = useLocalSearchParams();
+  const sessionId = parametro(params.sessionId);
+  const [resultado, setResultado] = useState(() => lerResultado(parametro(params.resultado)));
+  const [erro, setErro] = useState(null);
 
-  // Valores derivados dos assuntos
-  const nota = RESULTADO.assuntos.reduce((soma, a) => soma + a.acertos, 0);
-  const total = RESULTADO.assuntos.reduce((soma, a) => soma + a.total, 0);
-  const erradas = total - nota;
-  const aprovado = nota >= RESULTADO.notaMinima;
-  const corStatus = aprovado ? COR_ACERTO : COR_ERRO;
+  const carregar = useCallback(async () => {
+    setErro(null);
+    try {
+      setResultado(await getAssessmentResult(sessionId));
+    } catch (error) {
+      setErro(error instanceof ApiError ? error.message : 'Não foi possível carregar o resultado.');
+    }
+  }, [sessionId]);
 
-  return (
-    <View style={styles.container}>
+  useEffect(() => {
+    if (!resultado && sessionId) carregar();
+  }, [resultado, sessionId, carregar]);
+
+  const irParaPlano = useCallback(() => router.dismissTo(ROTAS_PLANO.plano), [router]);
+
+  useEffect(() => {
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      irParaPlano();
+      return true;
+    });
+    return () => subscription.remove();
+  }, [irParaPlano]);
+
+  const fundo = (
+    <>
       <DotGridBackground />
       <LinearGradient
         colors={['rgba(28, 16, 80, 0.4)', 'transparent']}
@@ -56,16 +71,59 @@ export default function ResultadoModuloScreen() {
         style={StyleSheet.absoluteFill}
         pointerEvents="none"
       />
+    </>
+  );
+
+  if (!resultado) {
+    return (
+      <View style={[styles.container, { paddingTop: insets.top + 16 }]}>
+        {fundo}
+        <EstadoTela
+          erro={sessionId ? erro : 'Resultado não encontrado.'}
+          onTentar={sessionId ? carregar : null}
+          acaoExtra={{ texto: 'Voltar ao plano', onPress: irParaPlano }}
+        />
+      </View>
+    );
+  }
+
+  const aprovado = resultado.passed;
+  const corStatus = aprovado ? CORES.verde : CORES.coral;
+  const humor = HUMOR_TUTI[resultado.tutorMood] ?? HUMOR_TUTI.CONCERNED;
+
+  let botao = { titulo: 'Voltar ao plano', acao: irParaPlano };
+  if (resultado.planOutcome === 'NEW_PLAN') {
+    botao = {
+      titulo: 'Ver meu próximo plano',
+      acao: () => router.replace({ pathname: ROTAS_PLANO.gerando, params: { novoPlano: '1' } }),
+    };
+  } else if (resultado.next?.action === 'REVIEW_REVISION') {
+    botao = { titulo: 'Ver plano atualizado', acao: () => router.replace(ROTAS_PLANO.revisao) };
+  }
+
+  let proximoPasso = null;
+  if (resultado.planOutcome === 'ALL_MASTERED') {
+    proximoPasso = 'Você dominou todos os assuntos do plano. Pode revisar qualquer tópico em modo prática.';
+  } else if (resultado.planOutcome === 'NEW_PLAN') {
+    proximoPasso = 'Plano concluído! O próximo já está sendo montado.';
+  } else if (resultado.nextModule) {
+    proximoPasso = `Liberado: módulo ${resultado.nextModule.number} · ${resultado.nextModule.title}`;
+  }
+
+  return (
+    <View style={styles.container}>
+      {fundo}
 
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={[styles.scrollContent, { paddingTop: insets.top + 16 }]}
         showsVerticalScrollIndicator={false}
       >
-        {/* Cabeçalho */}
-        <Text style={styles.headerTitle}>Resultado do módulo {RESULTADO.modulo}</Text>
+        <Text style={styles.headerTitle}>
+          Resultado do módulo {resultado.moduleNumber}
+          {resultado.attempt > 1 ? ` · tentativa ${resultado.attempt}` : ''}
+        </Text>
 
-        {/* Nota */}
         <View
           style={[
             styles.notaCard,
@@ -77,16 +135,17 @@ export default function ResultadoModuloScreen() {
         >
           <View style={styles.notaTopRow}>
             <View style={styles.notaValorRow}>
-              <Text style={styles.notaValor}>{nota}</Text>
-              <Text style={styles.notaTotal}>/ {total}</Text>
+              <Text style={styles.notaValor}>{resultado.correctCount}</Text>
+              <Text style={styles.notaTotal}>/ {resultado.totalCount}</Text>
             </View>
             <View style={[styles.statusBadge, { backgroundColor: corStatus }]}>
               <Text style={styles.statusBadgeTexto}>{aprovado ? 'aprovado' : 'reprovado'}</Text>
             </View>
           </View>
           <Text style={styles.notaDescricao}>
-            {aprovado ? 'Acima' : 'Abaixo'} do necessário para avançar ({RESULTADO.notaMinima}/{total})
+            {aprovado ? 'Acima' : 'Abaixo'} do necessário para avançar ({resultado.requiredCorrect}/{resultado.totalCount})
           </Text>
+          {proximoPasso ? <Text style={styles.notaDescricao}>{proximoPasso}</Text> : null}
 
           {aprovado && (
             <>
@@ -97,54 +156,46 @@ export default function ResultadoModuloScreen() {
           )}
         </View>
 
-        {/* Acertos por assunto */}
         <Text style={styles.secaoLabel}>ACERTOS POR ASSUNTO</Text>
         <View style={styles.assuntosList}>
-          {RESULTADO.assuntos.map((assunto) => {
-            const cor = corDoAssunto(assunto);
+          {(resultado.subjects ?? []).map((assunto) => {
+            const cor = assunto.mastered ? CORES.verde : CORES.coral;
 
             return (
-              <View key={assunto.nome}>
+              <View key={assunto.subjectId}>
                 <View style={styles.assuntoHeader}>
-                  <Text style={styles.assuntoNome}>{assunto.nome}</Text>
+                  <Text style={styles.assuntoNome}>{assunto.name}</Text>
                   <Text style={[styles.assuntoPlacar, { color: cor }]}>
-                    {assunto.acertos}/{assunto.total}
+                    {assunto.correct}/{assunto.total}
                   </Text>
                 </View>
-                <AnimatedProgressBar
-                  targetPercentage={(assunto.acertos / assunto.total) * 100}
-                  color={cor}
-                  height={6}
-                />
+                <AnimatedProgressBar targetPercentage={assunto.percent} color={cor} height={6} />
               </View>
             );
           })}
         </View>
 
-        {/* Recado do Tuti */}
-        <View style={styles.recadoCard}>
-          <View style={styles.recadoIcone}>
-            <Ionicons name="sad-outline" size={22} color={COR_ERRO} />
+        {resultado.tutorMessage ? (
+          <View style={styles.recadoCard}>
+            <View style={styles.recadoIcone}>
+              <Ionicons name={humor.icone} size={22} color={humor.cor} />
+            </View>
+            <Text style={styles.recadoTexto}>{resultado.tutorMessage}</Text>
           </View>
-          <Text style={styles.recadoTexto}>{RESULTADO.recado}</Text>
-        </View>
+        ) : null}
       </ScrollView>
 
-      {/* Botões fixos no rodapé */}
       <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 16) }]}>
-        <PrimaryButton
-          title="Ver plano atualizado"
-          onPress={() => router.push('/(private)/module/plano-atualizado')}
-        />
-        <TouchableOpacity
-          style={styles.secondaryButton}
-          activeOpacity={0.8}
-          onPress={() => console.log('Revisar questões erradas')}
-        >
-          <Text style={styles.secondaryButtonTexto}>
-            Revisar as {erradas} questões erradas
-          </Text>
-        </TouchableOpacity>
+        <PrimaryButton title={botao.titulo} onPress={botao.acao} />
+        {!resultado.planOutcome ? (
+          <TouchableOpacity
+            style={styles.secondaryButton}
+            activeOpacity={0.8}
+            onPress={() => voltarAoModulo(router, resultado.moduleId)}
+          >
+            <Text style={styles.secondaryButtonTexto}>Voltar ao módulo</Text>
+          </TouchableOpacity>
+        ) : null}
       </View>
     </View>
   );

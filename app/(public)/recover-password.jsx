@@ -19,7 +19,6 @@ import { requestPasswordRecovery } from '../../services/authApi';
 import { ApiError } from '../../services/apiClient';
 import { validateEmail } from '../../utils/authValidation';
 
-
 export default function RecuperarSenhaScreen() {
     const router = useRouter();
     const [email, setEmail] = useState('');
@@ -68,7 +67,6 @@ export default function RecuperarSenhaScreen() {
             <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
                 <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
                     <View>
-                        {/* Cabeçalho */}
                         <View style={styles.header}>
                             <TouchableOpacity style={styles.backButton} onPress={() => router.back()}>
                                 <Ionicons name="arrow-back" size={20} color="#FFFFFF" />
@@ -77,7 +75,6 @@ export default function RecuperarSenhaScreen() {
                             <Text style={styles.step}>1 de 3</Text>
                         </View>
 
-                        {/* Logo + saudação */}
                         <View style={styles.headingRow}>
                             <Image
                                 source={require('../../assets/tuti.png')}
@@ -94,7 +91,6 @@ export default function RecuperarSenhaScreen() {
                             Digite o e-mail da sua conta. Envio um código de 6 dígitos, válido por 15 minutos.
                         </Text>
 
-                        {/* Formulário */}
                         <View style={styles.form}>
                             <View style={styles.inputGroup}>
                                 <Text style={styles.label}>E-MAIL DA CONTA</Text>
@@ -121,7 +117,6 @@ export default function RecuperarSenhaScreen() {
 
                         <PrimaryButton title="Enviar código" onPress={handleEnviar} loading={enviando} />
 
-                        {/* Card de informação (mesmo padrão do card do sign-up.jsx) */}
                         <View style={styles.infoCard}>
                             <View style={styles.infoHeader}>
                                 <View style={styles.infoIconWrapper}>
@@ -135,7 +130,6 @@ export default function RecuperarSenhaScreen() {
                         </View>
                     </View>
 
-                    {/* Rodapé */}
                     <View style={styles.footerRow}>
                         <Text style={styles.footerText}>Lembrei a senha · </Text>
                         <TouchableOpacity onPress={() => router.back()}>

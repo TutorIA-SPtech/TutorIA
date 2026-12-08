@@ -2,7 +2,7 @@ import { Platform } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
 
 // Cópia local de { name, nickname, email } para o Perfil abrir rápido
-// e funcionar enquanto o back não tem GET /api/v1/me/account.
+// e funcionar enquanto o back não tem GET /api/v1/user/account.
 const ACCOUNT_STORAGE_KEY = 'tutoria.conta';
 
 export async function getLocalAccount() {

@@ -5,7 +5,6 @@ export const styles = StyleSheet.create({
   scroll: { flex: 1 },
   scrollContent: { flexGrow: 1, paddingHorizontal: 24, paddingBottom: 24 },
 
-  // --- Cabeçalho ---
   header: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -40,7 +39,6 @@ export const styles = StyleSheet.create({
     fontWeight: 'bold',
   },
 
-  // --- Progresso em segmentos ---
   segmentosRow: {
     flexDirection: 'row',
     gap: 6,
@@ -52,7 +50,6 @@ export const styles = StyleSheet.create({
     borderRadius: 2,
   },
 
-  // --- Tema e prova ---
   metaRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -79,26 +76,20 @@ export const styles = StyleSheet.create({
     letterSpacing: 1,
   },
 
-  // --- Enunciado ---
   enunciado: {
-    color: '#FFFFFF',
-    fontSize: 16,
-    fontWeight: '600',
-    lineHeight: 24,
     marginBottom: 24,
   },
 
-  // --- Alternativas ---
   opcoesList: { gap: 12 },
   opcaoCard: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'flex-start',
     backgroundColor: 'rgba(19, 22, 32, 0.6)',
     borderWidth: 1,
     borderColor: '#202538',
-    borderRadius: 20,
-    paddingVertical: 16,
-    paddingHorizontal: 16,
+    borderRadius: 16,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
   },
   opcaoCardSelecionada: {
     backgroundColor: 'rgba(159, 168, 255, 0.10)',
@@ -129,11 +120,12 @@ export const styles = StyleSheet.create({
   opcaoTexto: {
     flex: 1,
     color: '#FFFFFF',
-    fontSize: 15,
-    fontWeight: '600',
+    fontSize: 14,
+    lineHeight: 20,
+    fontWeight: '500',
+    paddingTop: 6,
   },
 
-  // --- Rodapé fixo ---
   footer: {
     flexDirection: 'row',
     alignItems: 'center',

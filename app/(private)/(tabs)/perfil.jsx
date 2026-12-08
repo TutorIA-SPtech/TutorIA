@@ -131,7 +131,8 @@ export default function PerfilScreen() {
   const conta = dados?.conta;
   const saudacao = conta?.nickname || primeiroNome(conta?.name) || 'estudante';
   const perfil = dados?.perfil;
-  const faltam = diasAte(perfil?.examDate);
+  const dataDaProva = perfil?.examEdition?.firstDayDate;
+  const faltam = diasAte(dataDaProva);
 
   return (
     <SafeAreaView style={tela.raiz} edges={['top']}>
@@ -155,15 +156,15 @@ export default function PerfilScreen() {
           </View>
 
           {/* Objetivo */}
-          {perfil?.targetCourse ? (
+          {perfil?.targetCourseName ? (
             <LinearGradient colors={['#C9B6FF', '#9DA9FF']} start={{ x: 0.1, y: 0 }} end={{ x: 0.9, y: 1 }} style={e.objetivo}>
               <Text style={[e.rotulo, { color: '#3D2F7A' }]}>MEU OBJETIVO</Text>
               <Text style={e.objetivoCurso}>
-                {perfil.targetCourse.name}{perfil.targetCourse.institutionName ? ` · ${perfil.targetCourse.institutionName}` : ''}
+                {perfil.targetCourseName}
               </Text>
-              {perfil.examDate ? (
+              {dataDaProva ? (
                 <Text style={e.objetivoProva}>
-                  Prova em {dataCurta(perfil.examDate)}{faltam != null ? ` · faltam ${faltam} dias` : ''}
+                  Prova em {dataCurta(dataDaProva)}{faltam != null ? ` · faltam ${faltam} dias` : ''}
                 </Text>
               ) : null}
             </LinearGradient>

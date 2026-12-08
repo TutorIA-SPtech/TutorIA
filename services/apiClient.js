@@ -16,7 +16,41 @@ const fieldMessages = {
   password: 'A senha é obrigatória e deve ter entre 8 e 72 caracteres.',
   newPassword: 'A senha deve ter entre 8 e 72 caracteres.',
   token: 'Informe o código recebido por e-mail.',
+  question: 'Escreva sua pergunta com até 2000 caracteres.',
+  nickname: 'O apelido pode ter até 30 caracteres.',
+  newEmail: 'Informe um e-mail válido.',
+  currentPassword: 'Digite sua senha atual.',
 };
+
+const codeMessages = {
+  PLAN_NOT_FOUND: 'Você ainda não tem um plano de estudos. Faça o diagnóstico para gerar o seu.',
+  PLAN_NOT_READY: 'Seu plano ainda está sendo preparado.',
+  MODULE_NOT_FOUND: 'Não encontramos esse módulo.',
+  TOPIC_NOT_FOUND: 'Não encontramos esse tópico.',
+  REVISION_NOT_FOUND: 'Não encontramos esse ajuste do plano.',
+  SESSION_NOT_FOUND: 'Não encontramos essa sessão de estudo.',
+  MODULE_NOT_IN_PROGRESS: 'Conclua o módulo anterior primeiro.',
+  TOPIC_LOCKED: 'Siga a ordem dos tópicos.',
+  TOPIC_NO_QUESTIONS: 'Esse tópico está sem questões no momento. Tente outro mais tarde.',
+  ASSESSMENT_LOCKED: 'Conclua os tópicos para liberar a avaliação.',
+  REVISION_PENDING: 'Há um ajuste no seu plano esperando sua resposta.',
+  QUESTION_NOT_IN_SESSION: 'Essa questão não faz parte da sessão atual.',
+  QUESTION_ALREADY_ANSWERED: 'Essa questão já foi respondida.',
+  SESSION_CLOSED: 'Essa sessão já foi encerrada.',
+  REVISION_ALREADY_DECIDED: 'Esse ajuste já foi respondido.',
+  REVISION_STALE: 'Seu plano mudou. Veja a versão atual.',
+  DIAGNOSTIC_NOT_COMPLETED: 'Conclua o diagnóstico para gerar o plano.',
+  IMAGE_TOO_LARGE: 'A foto ficou grande demais. Tire outra, mais perto do que quer mostrar.',
+  IMAGE_TYPE_NOT_SUPPORTED: 'Esse formato de foto não é aceito. Use JPG, PNG ou WebP.',
+};
+
+function formatRenewalTime(renewsAt) {
+  const date = renewsAt ? new Date(renewsAt) : null;
+  if (!date || Number.isNaN(date.getTime())) {
+    return '00:00';
+  }
+  return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
+}
 
 export class ApiError extends Error {
   constructor(message, fieldErrors = {}, code = null) {
@@ -51,12 +85,40 @@ function getApiError(status, problem, unauthorizedMessage) {
     return new ApiError('Código inválido ou expirado.', {}, problem.code);
   }
 
+  if (problem?.code === 'EXAM_EDITION_UNAVAILABLE') {
+    return new ApiError('Essa edição da prova não está mais disponível. Escolha outra.', {}, problem.code);
+  }
+
+  if (problem?.code === 'INVALID_CURRENT_PASSWORD') {
+    return new ApiError('Senha atual incorreta.', { currentPassword: 'Senha atual incorreta.' }, problem.code);
+  }
+
+  if (problem?.code === 'EMAIL_CHANGE_NOT_ALLOWED') {
+    return new ApiError('Contas criadas com o Google não podem trocar o e-mail.', {}, problem.code);
+  }
+
   if (problem?.code === 'MOCK_ENDPOINT_NOT_CONFIGURED') {
     return new ApiError(problem.message, {}, problem.code);
   }
 
+  if (problem?.code === 'AI_UNAVAILABLE') {
+    return new ApiError(
+      'O Tuti está indisponível agora. Tente de novo em instantes: esse pedido não contou no seu limite.',
+      {},
+      problem.code,
+    );
+  }
+
+  if (problem?.code && codeMessages[problem.code]) {
+    return new ApiError(codeMessages[problem.code], {}, problem.code);
+  }
+
   if (status === 429) {
-    return new ApiError('Você atingiu o limite de uso da IA de hoje. Renova às 00:00.', {}, 'AI_LIMIT_EXCEEDED');
+    return new ApiError(
+      `Você atingiu o limite de uso da IA de hoje. Renova às ${formatRenewalTime(problem?.renewsAt)}.`,
+      {},
+      'AI_LIMIT_EXCEEDED',
+    );
   }
 
   if (status === 401) {
@@ -64,14 +126,14 @@ function getApiError(status, problem, unauthorizedMessage) {
   }
 
   if (status === 400) {
-    return new ApiError('Confira os dados informados.', getFieldErrors(problem?.fields));
+    return new ApiError('Confira os dados informados.', getFieldErrors(problem?.fields), problem?.code ?? null);
   }
 
   if (status >= 500) {
-    return new ApiError('O serviço está indisponível no momento. Tente novamente mais tarde.');
+    return new ApiError('O serviço está indisponível no momento. Tente novamente mais tarde.', {}, problem?.code ?? null);
   }
 
-  return new ApiError('Não foi possível concluir a solicitação. Tente novamente.');
+  return new ApiError('Não foi possível concluir a solicitação. Tente novamente.', {}, problem?.code ?? null);
 }
 
 const api = axios.create({
@@ -142,6 +204,9 @@ export async function apiRequest(
       unauthorizedMessage,
       networkErrorMessage,
     });
+    if (response.status === 204 || response.data === '') {
+      return null;
+    }
     return response.data;
   } catch (error) {
     if (error instanceof ApiError) {

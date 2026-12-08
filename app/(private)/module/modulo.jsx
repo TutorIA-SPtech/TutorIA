@@ -1,39 +1,37 @@
-import React from 'react';
+import React, { useCallback, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import PrimaryButton from '../../../components/Button';
 import DotGridBackground from '../../../components/DotGridBackground';
+import EstadoTela from '../../../components/EstadoTela';
+import { useMensagem } from '../../../components/CaixaMensagem';
 import { styles } from '../../../styles/module/modulo';
+import { ApiError } from '../../../services/apiClient';
+import { getModule, getPlan } from '../../../services/planApi';
+import { detalheDaAvaliacao, detalheDoTopico, plural } from '../../../services/planLabels';
+import {
+  abrirAvaliacao,
+  abrirResultado,
+  abrirTopico,
+  parametro,
+  ROTAS_PLANO,
+  seguirResume,
+  tratarErroDeEntrada,
+} from '../../../services/planNavigation';
 
-// Dados de exemplo enquanto não há integração com a API
-const MODULO = {
-  numero: 2,
-  titulo: 'Estequiometria',
-  descricao: 'Sequência definida pelos pré-requisitos que faltam no seu mapa.',
-  totalTopicos: 7,
-  minutosRestantes: 55,
+const ROTULO_RESUME = {
+  CONTINUE_TOPIC: 'Continuar de onde parei',
+  START_TOPIC: 'Começar o próximo tópico',
+  START_ASSESSMENT: 'Fazer a avaliação do módulo',
+  RESUME_ASSESSMENT: 'Continuar a avaliação',
+  REVIEW_REVISION: 'Ver o ajuste do plano',
 };
 
-const TOPICOS = [
-  { id: 1, titulo: 'Mol e massa molar', duracao: '8 min', status: 'concluido' },
-  { id: 2, titulo: 'Balanceamento', duracao: '10 min', status: 'concluido' },
-  {
-    id: 3,
-    titulo: 'Cálculo com reagente limitante',
-    duracao: '15 min',
-    status: 'atual',
-    detalhe: 'Teoria curta + 6 questões',
-  },
-  { id: 4, titulo: 'Rendimento e pureza', duracao: '12 min', status: 'pendente' },
-  { id: 5, titulo: 'Cálculo com excesso', duracao: '10 min', status: 'pendente' },
-  { id: 6, titulo: 'Avaliação do módulo', duracao: '10 q', status: 'avaliacao' },
-];
-
 const IconeTopico = ({ topico }) => {
-  if (topico.status === 'concluido') {
+  if (topico.status === 'COMPLETED') {
     return (
       <View style={[styles.icone, styles.iconeConcluido]}>
         <Ionicons name="checkmark" size={18} color="#0A0D14" />
@@ -41,7 +39,7 @@ const IconeTopico = ({ topico }) => {
     );
   }
 
-  if (topico.status === 'atual') {
+  if (topico.status === 'CURRENT') {
     return (
       <View style={[styles.icone, styles.iconeAtual]}>
         <Ionicons name="play" size={16} color="#0A0D14" style={{ marginLeft: 2 }} />
@@ -49,67 +47,153 @@ const IconeTopico = ({ topico }) => {
     );
   }
 
-  if (topico.status === 'avaliacao') {
+  if (topico.status === 'LOCKED') {
     return (
-      <View style={styles.icone}>
-        <Ionicons name="star" size={22} color="#FF8A65" />
+      <View style={[styles.icone, styles.iconePendente]}>
+        <Ionicons name="lock-closed-outline" size={14} color="#5C668A" />
       </View>
     );
   }
 
   return (
     <View style={[styles.icone, styles.iconePendente]}>
-      <Text style={styles.iconeNumero}>{topico.id}</Text>
+      <Text style={styles.iconeNumero}>{topico.number}</Text>
     </View>
   );
 };
 
-const TopicoItem = ({ topico }) => {
-  const atual = topico.status === 'atual';
-
-  const router = useRouter();
+const TopicoItem = ({ topico, onPress }) => {
+  const atual = topico.status === 'CURRENT';
+  const mostrarDetalhe = atual || topico.kind === 'REINFORCEMENT';
 
   return (
     <TouchableOpacity
       style={[
         styles.topicoCard,
-        topico.status === 'concluido' && styles.topicoConcluido,
+        topico.status === 'COMPLETED' && styles.topicoConcluido,
         atual && styles.topicoAtual,
-        topico.status === 'avaliacao' && styles.topicoAvaliacao,
       ]}
       activeOpacity={0.8}
-      onPress={() => router.push({
-              pathname: '/(private)/module/questao',
-              params: { index: 0 },
-            })}
+      onPress={() => onPress(topico)}
     >
       <View style={styles.topicoLinha}>
         <IconeTopico topico={topico} />
         <View style={styles.topicoTextWrap}>
-          <Text style={[styles.topicoTitulo, atual && styles.topicoTituloAtual]}>{topico.titulo}</Text>
+          <Text style={[styles.topicoTitulo, atual && styles.topicoTituloAtual]}>{topico.title}</Text>
         </View>
-        <Text
-          style={[
-            styles.topicoDuracao,
-            atual && styles.topicoDuracaoAtual,
-            topico.status === 'avaliacao' && styles.topicoDuracaoAvaliacao,
-          ]}
-        >
-          {topico.duracao}
-        </Text>
+        <Text style={[styles.topicoDuracao, atual && styles.topicoDuracaoAtual]}>{topico.estimatedMinutes} min</Text>
       </View>
 
-      {atual && topico.detalhe && <Text style={styles.topicoDetalhe}>{topico.detalhe}</Text>}
+      {mostrarDetalhe && <Text style={styles.topicoDetalhe}>{detalheDoTopico(topico)}</Text>}
     </TouchableOpacity>
   );
 };
 
+const AvaliacaoItem = ({ avaliacao, onPress }) => (
+  <TouchableOpacity
+    style={[styles.topicoCard, styles.topicoAvaliacao, avaliacao.status === 'LOCKED' && styles.topicoConcluido]}
+    activeOpacity={0.8}
+    onPress={onPress}
+  >
+    <View style={styles.topicoLinha}>
+      <View style={styles.icone}>
+        <Ionicons name={avaliacao.status === 'PASSED' ? 'star' : 'star-outline'} size={22} color="#FF8A65" />
+      </View>
+      <View style={styles.topicoTextWrap}>
+        <Text style={styles.topicoTitulo}>Avaliação do módulo</Text>
+      </View>
+      <Text style={[styles.topicoDuracao, styles.topicoDuracaoAvaliacao]}>{avaliacao.questionCount} q</Text>
+    </View>
+    <Text style={styles.topicoDetalhe}>{detalheDaAvaliacao(avaliacao)}</Text>
+  </TouchableOpacity>
+);
+
 export default function ModuloScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { mostrarMensagem } = useMensagem();
+  const moduleIdParam = parametro(useLocalSearchParams().moduleId);
 
-  return (
-    <View style={styles.container}>
+  const [modulo, setModulo] = useState(null);
+  const [erro, setErro] = useState(null);
+  const [abrindo, setAbrindo] = useState(false);
+
+  const carregar = useCallback(async () => {
+    setErro(null);
+    try {
+      let id = moduleIdParam;
+      if (!id) {
+        const plano = await getPlan();
+        id = plano.currentModuleId;
+      }
+      if (!id) {
+        setErro('Nenhum módulo em andamento no momento.');
+        return;
+      }
+      setModulo(await getModule(id));
+    } catch (error) {
+      if (tratarErroDeEntrada(router, error)) return;
+      setErro(error instanceof ApiError ? error.message : 'Não foi possível carregar o módulo.');
+    }
+  }, [moduleIdParam, router]);
+
+  useFocusEffect(
+    useCallback(() => {
+      carregar();
+    }, [carregar]),
+  );
+
+  const executar = async (acao) => {
+    if (abrindo) return;
+    setAbrindo(true);
+    try {
+      await acao();
+    } catch (error) {
+      await mostrarMensagem({
+        tipo: 'aviso',
+        titulo: 'Não deu para abrir',
+        mensagem: error instanceof ApiError ? error.message : 'Tente novamente em instantes.',
+      });
+      carregar();
+    } finally {
+      setAbrindo(false);
+    }
+  };
+
+  const tocarTopico = (topico) => {
+    if (modulo.status === 'NEXT' || modulo.status === 'LOCKED') {
+      mostrarMensagem({ tipo: 'info', titulo: 'Módulo bloqueado', mensagem: 'Conclua o módulo anterior primeiro.' });
+      return;
+    }
+    if (topico.status === 'PENDING' || topico.status === 'LOCKED') {
+      mostrarMensagem({ tipo: 'info', titulo: 'Ainda não', mensagem: 'Siga a ordem dos tópicos.' });
+      return;
+    }
+    executar(() => abrirTopico(router, topico.id));
+  };
+
+  const tocarAvaliacao = () => {
+    const avaliacao = modulo.assessment;
+    switch (avaliacao.status) {
+      case 'AVAILABLE':
+      case 'IN_PROGRESS':
+        executar(() => abrirAvaliacao(router, modulo.id));
+        return;
+      case 'PASSED':
+      case 'FAILED':
+        if (avaliacao.lastResult?.sessionId) {
+          abrirResultado(router, avaliacao.lastResult.sessionId);
+        } else if (avaliacao.status === 'FAILED') {
+          router.push(ROTAS_PLANO.revisao);
+        }
+        return;
+      default:
+        mostrarMensagem({ tipo: 'info', titulo: 'Avaliação bloqueada', mensagem: 'Conclua os tópicos para liberar a avaliação.' });
+    }
+  };
+
+  const fundo = (
+    <>
       <DotGridBackground />
       <LinearGradient
         colors={['rgba(28, 16, 80, 0.4)', 'transparent']}
@@ -125,52 +209,75 @@ export default function ModuloScreen() {
         style={StyleSheet.absoluteFill}
         pointerEvents="none"
       />
+    </>
+  );
+
+  const voltar = () => (router.canGoBack() ? router.back() : router.replace(ROTAS_PLANO.plano));
+
+  if (!modulo) {
+    return (
+      <View style={[styles.container, { paddingTop: insets.top + 16 }]}>
+        {fundo}
+        <View style={[styles.header, { paddingHorizontal: 24 }]}>
+          <TouchableOpacity style={styles.backButton} onPress={voltar}>
+            <Ionicons name="arrow-back" size={20} color="#FFFFFF" />
+          </TouchableOpacity>
+        </View>
+        <EstadoTela erro={erro} onTentar={carregar} />
+      </View>
+    );
+  }
+
+  const resume = modulo.resume;
+  const rotuloResume = ROTULO_RESUME[resume?.action];
+
+  return (
+    <View style={styles.container}>
+      {fundo}
 
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={[styles.scrollContent, { paddingTop: insets.top + 16 }]}
         showsVerticalScrollIndicator={false}
       >
-        {/* Cabeçalho */}
         <View style={styles.header}>
-          <TouchableOpacity style={styles.backButton} onPress={() => router.back()}>
+          <TouchableOpacity style={styles.backButton} onPress={voltar}>
             <Ionicons name="arrow-back" size={20} color="#FFFFFF" />
           </TouchableOpacity>
-          <Text style={styles.headerTitle}>Módulo {MODULO.numero}</Text>
+          <Text style={styles.headerTitle}>Módulo {modulo.number}</Text>
         </View>
 
-        <Text style={styles.title}>{MODULO.titulo}</Text>
-        <Text style={styles.subtitle}>{MODULO.descricao}</Text>
+        <Text style={styles.title}>{modulo.title}</Text>
+        {modulo.description ? <Text style={styles.subtitle}>{modulo.description}</Text> : null}
 
         <View style={styles.chipsRow}>
           <View style={styles.chip}>
-            <Text style={styles.chipText}>{MODULO.totalTopicos} tópicos</Text>
+            <Text style={styles.chipText}>{plural(modulo.totalTopics, 'tópico')}</Text>
           </View>
           <View style={styles.chip}>
-            <Text style={styles.chipText}>{MODULO.minutosRestantes} min restantes</Text>
+            <Text style={styles.chipText}>
+              {modulo.status === 'COMPLETED' ? 'concluído' : `${modulo.remainingMinutes} min restantes`}
+            </Text>
           </View>
         </View>
 
-        {/* Tópicos */}
         <View style={styles.topicosList}>
-          {TOPICOS.map((topico) => (
-            <TopicoItem key={topico.id} topico={topico} />
+          {modulo.topics.map((topico) => (
+            <TopicoItem key={topico.id} topico={topico} onPress={tocarTopico} />
           ))}
+          <AvaliacaoItem avaliacao={modulo.assessment} onPress={tocarAvaliacao} />
         </View>
       </ScrollView>
 
-      {/* Botão fixo no rodapé */}
-      <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 16) }]}>
-        <PrimaryButton
-          title="Continuar de onde parei"
-          onPress={() =>
-            router.push({
-              pathname: '/(private)/module/questao',
-              params: { index: 0 },
-            })
-          }
-        />
-      </View>
+      {rotuloResume ? (
+        <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 16) }]}>
+          <PrimaryButton
+            title={rotuloResume}
+            loading={abrindo}
+            onPress={() => executar(() => seguirResume(router, resume, modulo.id))}
+          />
+        </View>
+      ) : null}
     </View>
   );
 }

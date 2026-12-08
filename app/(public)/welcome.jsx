@@ -24,14 +24,12 @@ export default function IntroductionScreen(){
                 pointerEvents="none"
             />
 
-
             <View style={styles.content}>
                 <Image source={require('../../assets/tuti.png')} style={{width: 100, height: 130}}/>
                 <Text style={styles.title}>TutorIA</Text>
                 <Text style={styles.subtitle}>A trilha que se ajusta ao que você já sabe.</Text>
             </View>
 
-           
             <View style={styles.footer}>
                 <TouchableOpacity 
                     style={styles.nextButton}
@@ -76,11 +74,10 @@ const styles = StyleSheet.create({
     fontSize: 16,
     textAlign: 'left',
   },
-  // Novos estilos para o rodapé e botão
   footer: {
     paddingHorizontal: 20,
-    paddingBottom: 50, // Mantém o botão afastado do limite inferior da tela
-    alignItems: 'flex-end', // Alinha o botão à esquerda, acompanhando o texto
+    paddingBottom: 50,
+    alignItems: 'flex-end',
     zIndex: 1,
   },
   nextButton: {
@@ -89,9 +86,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: 12,
     paddingHorizontal: 24,
-    borderRadius: 30, // Cria o formato de pílula
-    gap: 8, // Espaço entre o texto e a seta
-    marginBottom: 10, // Espaço inferior para evitar que o botão fique muito próximo da borda
+    borderRadius: 30,
+    gap: 8,
+    marginBottom: 10,
   },
   nextButtonText: {
     color: '#0A0D14',

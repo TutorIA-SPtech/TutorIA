@@ -15,11 +15,10 @@ import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import PrimaryButton from '../../components/Button';
 import { useAuth } from '../../contexts/AuthContext';
-import { login, loginWithGoogle } from '../../services/authApi';
+import { homeRouteFor, login, loginWithGoogle } from '../../services/authApi';
 import { getGoogleIdToken, GoogleAuthError } from '../../services/googleAuth';
 import { ApiError } from '../../services/apiClient';
 import { validateLogin } from '../../utils/authValidation';
-// import DotGridBackground from '../../components/DotGridBackground';
 
 export default function LoginScreen() {
     const router = useRouter();
@@ -62,7 +61,7 @@ export default function LoginScreen() {
         try {
             const credenciais = await login({ email: email.trim(), password: senha });
             await signIn(credenciais);
-            router.replace('/onboarding');
+            router.replace(homeRouteFor(credenciais.onboardingCompleted));
         } catch (error) {
             setErros(error instanceof ApiError ? error.fieldErrors : {});
             setErroGeral(error instanceof ApiError
@@ -91,7 +90,7 @@ export default function LoginScreen() {
 
             const credenciais = await loginWithGoogle(idToken);
             await signIn(credenciais);
-            router.replace('/onboarding');
+            router.replace(homeRouteFor(credenciais.onboardingCompleted));
         } catch (error) {
             setErroGeral(error instanceof ApiError || error instanceof GoogleAuthError
                 ? error.message
@@ -104,7 +103,6 @@ export default function LoginScreen() {
 
     return (
         <View style={styles.container}>
-            {/* <DotGridBackground /> */}
             <LinearGradient
                 colors={['rgba(28, 16, 80, 0.4)', 'transparent']}
                 start={{ x: 1, y: 0 }}
@@ -123,7 +121,6 @@ export default function LoginScreen() {
             <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
                 <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
                     <View>
-                        {/* Cabeçalho */}
                         <View style={styles.header}>
                             <TouchableOpacity style={styles.backButton} onPress={() => router.back()}>
                                 <Ionicons name="arrow-back" size={20} color="#FFFFFF" />
@@ -131,7 +128,6 @@ export default function LoginScreen() {
                             <Text style={styles.headerTitle}>Entrar</Text>
                         </View>
 
-                        {/* Logo + saudação */}
                         <View style={styles.headingRow}>
                             <Image
                                 source={require('../../assets/tuti.png')}
@@ -151,7 +147,6 @@ export default function LoginScreen() {
                             </View>
                         ) : null}
 
-                        {/* Formulário */}
                         <View style={styles.form}>
                             <View style={styles.inputGroup}>
                                 <Text style={styles.label}>E-MAIL</Text>
@@ -222,17 +217,14 @@ export default function LoginScreen() {
 
                         {erroGeral ? <Text style={styles.formError} accessibilityRole="alert">{erroGeral}</Text> : null}
 
-                        {/* Botão principal (reaproveitando o componente já existente) */}
                         <PrimaryButton title="Entrar" onPress={enviarFormulario} loading={enviando} />
 
-                        {/* Divisor */}
                         <View style={styles.dividerContainer}>
                             <View style={styles.dividerLine} />
                             <Text style={styles.dividerText}>OU</Text>
                             <View style={styles.dividerLine} />
                         </View>
 
-                        {/* Botão Google */}
                         {Platform.OS !== 'web' ? (
                             <TouchableOpacity
                                 style={styles.googleButton}
@@ -246,7 +238,6 @@ export default function LoginScreen() {
                         ) : null}
                     </View>
 
-                    {/* Rodapé */}
                     <View style={styles.footerRow}>
                         <Text style={styles.footerText}>Não tem conta? </Text>
                         <TouchableOpacity onPress={() => router.push('/sign-up')}>

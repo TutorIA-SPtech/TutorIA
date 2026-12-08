@@ -1,55 +1,27 @@
-import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, BackHandler } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import PrimaryButton from '../../../components/Button';
 import DotGridBackground from '../../../components/DotGridBackground';
+import EstadoTela from '../../../components/EstadoTela';
+import Enunciado from '../../../components/Enunciado';
+import { useMensagem } from '../../../components/CaixaMensagem';
 import { styles } from '../../../styles/module/questao';
-
-export const MOCK_QUESTOES = [
-  {
-    id: 1,
-    tema: 'Reagente limitante',
-    prova: 'FUVEST 2019',
-    textoBase:
-      'Foram misturados 4 g de H₂ com 32 g de O₂ para formar água. Considerando a reação completa, qual é a massa de água obtida?',
-    opcoes: [
-      { letra: 'A', texto: '18 g' },
-      { letra: 'B', texto: '32 g' },
-      { letra: 'C', texto: '36 g' },
-      { letra: 'D', texto: '40 g' },
-    ],
-    correta: 'B',
-    explicacaoCerta:
-      'Você converteu massa em mol antes de comparar e viu que o H₂ acaba primeiro. O limitante define o produto: 32 g de água.',
-    explicacaoErro:
-      'Você somou as massas dos reagentes. Isso só valeria se os dois fossem consumidos; o O₂ está em excesso.',
-    teoriaFaltante:
-      'Limitante é o reagente que acaba primeiro. É preciso converter massa em mol antes de comparar.',
-  },
-  {
-    id: 2,
-    tema: 'Balanceamento',
-    prova: 'ENEM 2024',
-    textoBase: 'Qual é a soma dos coeficientes mínimos da reação 2H₂ + O₂ → 2H₂O?',
-    opcoes: [
-      { letra: 'A', texto: '3' },
-      { letra: 'B', texto: '4' },
-      { letra: 'C', texto: '5' },
-      { letra: 'D', texto: '6' },
-    ],
-    correta: 'C',
-    explicacaoCerta: 'A equação já está balanceada com coeficientes 2, 1 e 2, cuja soma é 5.',
-    explicacaoErro: 'A soma deve considerar os coeficientes mínimos de todas as substâncias da reação.',
-    teoriaFaltante: 'Uma equação balanceada conserva a quantidade de átomos de cada elemento.',
-  },
-];
+import { ApiError } from '../../../services/apiClient';
+import { answerQuestion, completeAssessment, getNextQuestion } from '../../../services/planApi';
+import {
+  abrirResultado,
+  encerrarSessaoDeTopico,
+  parametro,
+  ROTAS_PLANO,
+  voltarAoModulo,
+} from '../../../services/planNavigation';
 
 const COR_SEGMENTO = {
-  acerto: '#57DDA9',
-  erro: '#FF8A65',
+  respondida: '#5C668A',
   atual: '#9FA8FF',
   pendente: '#202538',
 };
@@ -60,55 +32,159 @@ const formatarTempo = (total) => {
   return `${minutos}:${segundos}`;
 };
 
-const statusDoSegmento = (index, questaoAtual) => {
-  if (index === questaoAtual) return 'atual';
+const statusDoSegmento = (index, posicao) => {
+  if (index < posicao - 1) return 'respondida';
+  if (index === posicao - 1) return 'atual';
   return 'pendente';
+};
+
+const ROTULO_TIPO = {
+  PRACTICE: 'modo prática',
+  ASSESSMENT: 'avaliação do módulo',
 };
 
 export default function QuestaoScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { index: indexParam } = useLocalSearchParams();
-  const index = Number(indexParam) || 0;
-  const questaoAtual = MOCK_QUESTOES[index] || MOCK_QUESTOES[0];
+  const { mostrarMensagem, confirmar } = useMensagem();
+  const params = useLocalSearchParams();
+  const sessionId = parametro(params.sessionId);
+  const moduleId = parametro(params.moduleId) || null;
+  const type = parametro(params.type) || 'STUDY';
+  const avaliacao = type === 'ASSESSMENT';
+
+  const [atual, setAtual] = useState(null);
+  const [erro, setErro] = useState(null);
   const [opcaoSelecionada, setOpcaoSelecionada] = useState(null);
+  const [enviando, setEnviando] = useState(false);
   const [segundos, setSegundos] = useState(0);
-  const totalQuestoes = MOCK_QUESTOES.length;
+  const inicioDaQuestao = useRef(Date.now());
 
   useEffect(() => {
     const intervalo = setInterval(() => setSegundos((s) => s + 1), 1000);
     return () => clearInterval(intervalo);
   }, []);
 
-  const responder = () => {
-    const acertou = opcaoSelecionada === questaoAtual.correta;
-    const opcaoMarcada = questaoAtual.opcoes.find(
-      (opcao) => opcao.letra === opcaoSelecionada
-    );
-    const payload = {
-      acertou,
-      questaoAtual: index + 1,
-      totalQuestoes,
-      opcaoMarcada,
-      explicacao: acertou ? questaoAtual.explicacaoCerta : questaoAtual.explicacaoErro,
-      teoriaFaltante: questaoAtual.teoriaFaltante,
-      opcaoCorreta: questaoAtual.opcoes.find(
-        (opcao) => opcao.letra === questaoAtual.correta
-      ),
-      isUltimaQuestao: index === totalQuestoes - 1,
-      proximoIndex: index + 1,
-    };
+  const concluirAvaliacao = useCallback(async () => {
+    try {
+      const resultado = await completeAssessment(sessionId);
+      abrirResultado(router, sessionId, resultado, { substituir: true });
+    } catch (error) {
+      setErro(error instanceof ApiError ? error.message : 'Não foi possível concluir a avaliação.');
+    }
+  }, [router, sessionId]);
 
-    router.push({
-      pathname: acertou
-        ? '/(private)/module/resposta'
-        : '/(private)/module/resposta-erro',
-      params: { payload: JSON.stringify(payload) },
+  const carregarProxima = useCallback(async () => {
+    setErro(null);
+    setAtual(null);
+    setOpcaoSelecionada(null);
+    try {
+      const proxima = await getNextQuestion(sessionId);
+      if (!proxima) {
+        if (avaliacao) await concluirAvaliacao();
+        else voltarAoModulo(router, moduleId);
+        return;
+      }
+      inicioDaQuestao.current = Date.now();
+      setSegundos(0);
+      setAtual(proxima);
+    } catch (error) {
+      if (error instanceof ApiError && error.code === 'SESSION_CLOSED') {
+        if (avaliacao) await concluirAvaliacao();
+        else voltarAoModulo(router, moduleId);
+        return;
+      }
+      setErro(error instanceof ApiError ? error.message : 'Não foi possível carregar a questão.');
+    }
+  }, [avaliacao, concluirAvaliacao, moduleId, router, sessionId]);
+
+  useEffect(() => {
+    if (sessionId) carregarProxima();
+    else setErro('Sessão não encontrada. Volte ao módulo e tente de novo.');
+  }, [sessionId, carregarProxima]);
+
+  const sair = useCallback(async () => {
+    const saiu = await confirmar({
+      titulo: avaliacao ? 'Sair da avaliação?' : 'Sair do tópico?',
+      mensagem: avaliacao
+        ? 'Suas respostas ficam salvas e você continua depois de onde parou.'
+        : 'O que você respondeu fica salvo no seu progresso.',
+      textoConfirmar: 'Sair',
+      textoCancelar: 'Continuar',
     });
+    if (!saiu) return;
+    await encerrarSessaoDeTopico(sessionId, type);
+    voltarAoModulo(router, moduleId);
+  }, [avaliacao, confirmar, moduleId, router, sessionId, type]);
+
+  useEffect(() => {
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      sair();
+      return true;
+    });
+    return () => subscription.remove();
+  }, [sair]);
+
+  const responder = async () => {
+    if (!atual || !opcaoSelecionada || enviando) return;
+    const { question, position, total } = atual;
+    setEnviando(true);
+    try {
+      const feedback = await answerQuestion(sessionId, {
+        questionId: question.id,
+        selectedOptionId: opcaoSelecionada,
+        responseTimeMs: Date.now() - inicioDaQuestao.current,
+        hintUsed: false,
+      });
+
+      if (avaliacao) {
+        if (feedback.sessionProgress?.finished) await concluirAvaliacao();
+        else await carregarProxima();
+        return;
+      }
+
+      const marcada = question.options.find((opcao) => opcao.id === opcaoSelecionada);
+      const correta = question.options.find((opcao) => opcao.id === feedback.correctOptionId)
+        ?? question.options.find((opcao) => opcao.letter === feedback.correctLetter);
+      const payload = {
+        answerId: feedback.answerId,
+        acertou: feedback.correct,
+        posicao: position,
+        total,
+        assunto: question.subjectName,
+        opcaoMarcada: marcada ? { letra: marcada.letter, texto: marcada.text } : null,
+        opcaoCorreta: correta ? { letra: correta.letter, texto: correta.text } : null,
+        masteryBefore: feedback.masteryBefore,
+        masteryAfter: feedback.masteryAfter,
+        progresso: feedback.sessionProgress,
+      };
+
+      router.replace({
+        pathname: feedback.correct ? ROTAS_PLANO.resposta : ROTAS_PLANO.respostaErro,
+        params: { sessionId, moduleId: moduleId ?? '', type, payload: JSON.stringify(payload) },
+      });
+    } catch (error) {
+      if (error instanceof ApiError && error.code === 'QUESTION_ALREADY_ANSWERED') {
+        await carregarProxima();
+        return;
+      }
+      if (error instanceof ApiError && error.code === 'SESSION_CLOSED') {
+        if (avaliacao) await concluirAvaliacao();
+        else voltarAoModulo(router, moduleId);
+        return;
+      }
+      mostrarMensagem({
+        tipo: 'erro',
+        titulo: 'Resposta não enviada',
+        mensagem: error instanceof ApiError ? error.message : 'Tente novamente.',
+      });
+    } finally {
+      setEnviando(false);
+    }
   };
 
-  return (
-    <View style={styles.container}>
+  const fundo = (
+    <>
       <DotGridBackground />
       <LinearGradient
         colors={['rgba(28, 16, 80, 0.4)', 'transparent']}
@@ -124,80 +200,88 @@ export default function QuestaoScreen() {
         style={StyleSheet.absoluteFill}
         pointerEvents="none"
       />
+    </>
+  );
+
+  if (!atual) {
+    return (
+      <View style={[styles.container, { paddingTop: insets.top + 16 }]}>
+        {fundo}
+        <View style={[styles.header, { paddingHorizontal: 24 }]}>
+          <TouchableOpacity style={styles.closeButton} onPress={() => voltarAoModulo(router, moduleId)}>
+            <Ionicons name="close" size={20} color="#FFFFFF" />
+          </TouchableOpacity>
+        </View>
+        <EstadoTela erro={erro} onTentar={carregarProxima} />
+      </View>
+    );
+  }
+
+  const { question, position, total } = atual;
+
+  return (
+    <View style={styles.container}>
+      {fundo}
 
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={[styles.scrollContent, { paddingTop: insets.top + 16 }]}
         showsVerticalScrollIndicator={false}
       >
-        {/* Cabeçalho */}
         <View style={styles.header}>
-          <TouchableOpacity style={styles.closeButton} onPress={() => router.back()}>
+          <TouchableOpacity style={styles.closeButton} onPress={sair}>
             <Ionicons name="close" size={20} color="#FFFFFF" />
           </TouchableOpacity>
           <Text style={styles.headerTitle}>
-            Questão {index + 1} / {totalQuestoes}
+            {avaliacao ? 'Avaliação · ' : ''}Questão {position} / {total}
           </Text>
           <View style={styles.timerPill}>
             <Text style={styles.timerText}>{formatarTempo(segundos)}</Text>
           </View>
         </View>
 
-        {/* Progresso da sessão */}
         <View style={styles.segmentosRow}>
-          {Array.from({ length: totalQuestoes }).map((_, segmentoIndex) => (
+          {Array.from({ length: total }).map((_, segmentoIndex) => (
             <View
               key={segmentoIndex}
-              style={[
-                styles.segmento,
-                { backgroundColor: COR_SEGMENTO[statusDoSegmento(segmentoIndex, index)] },
-              ]}
+              style={[styles.segmento, { backgroundColor: COR_SEGMENTO[statusDoSegmento(segmentoIndex, position)] }]}
             />
           ))}
         </View>
 
-        {/* Tema e prova */}
         <View style={styles.metaRow}>
           <View style={styles.temaPill}>
-            <Text style={styles.temaText}>{questaoAtual.tema}</Text>
+            <Text style={styles.temaText}>{question.subjectName}</Text>
           </View>
-          <Text style={styles.provaText}>{questaoAtual.prova}</Text>
+          <Text style={styles.provaText}>{ROTULO_TIPO[type] ?? question.areaName}</Text>
         </View>
 
-        {/* Enunciado */}
-        <Text style={styles.enunciado}>{questaoAtual.textoBase}</Text>
+        <Enunciado texto={question.statement} style={styles.enunciado} />
 
-        {/* Alternativas */}
         <View style={styles.opcoesList}>
-          {questaoAtual.opcoes.map((opcao) => {
-            const ativa = opcaoSelecionada === opcao.letra;
+          {question.options.map((opcao) => {
+            const ativa = opcaoSelecionada === opcao.id;
 
             return (
               <TouchableOpacity
-                key={opcao.letra}
+                key={opcao.id}
                 style={[styles.opcaoCard, ativa && styles.opcaoCardSelecionada]}
                 activeOpacity={0.8}
-                onPress={() => setOpcaoSelecionada(opcao.letra)}
+                onPress={() => setOpcaoSelecionada(opcao.id)}
+                disabled={enviando}
               >
                 <View style={[styles.opcaoLetraWrapper, ativa && styles.opcaoLetraWrapperSelecionada]}>
-                  <Text style={[styles.opcaoLetra, ativa && styles.opcaoLetraSelecionada]}>
-                    {opcao.letra}
-                  </Text>
+                  <Text style={[styles.opcaoLetra, ativa && styles.opcaoLetraSelecionada]}>{opcao.letter}</Text>
                 </View>
-                <Text style={styles.opcaoTexto}>{opcao.texto}</Text>
+                <Text style={styles.opcaoTexto}>{opcao.text}</Text>
               </TouchableOpacity>
             );
           })}
         </View>
       </ScrollView>
 
-      {/* Rodapé fixo */}
       <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 16) }]}>
-        <TouchableOpacity
-          style={styles.dicaButton}
-          activeOpacity={0.8}
-          onPress={() => console.log('Dica')}
-        >
+        <TouchableOpacity style={styles.dicaButton} activeOpacity={0.8} onPress={() => console.log('Dica')}>
           <Ionicons name="bulb-outline" size={18} color="#8A91A6" />
           <Text style={styles.dicaText}>Dica</Text>
         </TouchableOpacity>
@@ -206,7 +290,7 @@ export default function QuestaoScreen() {
           style={[styles.responderWrapper, !opcaoSelecionada && styles.responderDesabilitado]}
           pointerEvents={opcaoSelecionada ? 'auto' : 'none'}
         >
-          <PrimaryButton title="Responder" onPress={responder} />
+          <PrimaryButton title="Responder" loading={enviando} onPress={responder} />
         </View>
       </View>
     </View>

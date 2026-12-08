@@ -12,7 +12,6 @@ const TIPOS = {
 
 const MensagemContext = createContext(null);
 
-// Substitui Alert.alert / window.confirm com o visual do app e funciona igual em Android, iOS e web.
 export function MensagemProvider({ children }) {
   const [atual, setAtual] = useState(null);
   const resolverRef = useRef(null);
@@ -24,7 +23,6 @@ export function MensagemProvider({ children }) {
   }, []);
 
   const abrir = useCallback((opcoes) => {
-    // Uma caixa por vez: a anterior conta como cancelada.
     resolverRef.current?.(false);
     return new Promise((resolve) => {
       resolverRef.current = resolve;
