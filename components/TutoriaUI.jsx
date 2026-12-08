@@ -315,7 +315,7 @@ export function TabBar({ state, navigation }) {
   const indice = Math.max(0, ABAS.findIndex((a) => a.id === ativa));
 
   const [largura, setLargura] = useState(0);
-  const x = useRef(new Animated.Value(0)).current;
+  const [x] = useState(() => new Animated.Value(0));
   const primeira = useRef(true);
 
   const itemL = (largura - 16) / ABAS.length;
@@ -329,14 +329,26 @@ export function TabBar({ state, navigation }) {
       return;
     }
     Animated.spring(x, { toValue: alvo, useNativeDriver: true, damping: 16, stiffness: 160, mass: 0.9 }).start();
-  }, [alvo, largura]);
+  }, [alvo, largura, x]);
 
   const tocar = (aba) => {
     if (aba.semTela) return;
     const rota = state.routes.find((r) => r.name === aba.id);
     if (!rota) return;
-    const evento = navigation.emit({ type: 'tabPress', target: rota.key, canPreventDefault: true });
-    if (aba.id !== ativa && !evento.defaultPrevented) navigation.navigate(aba.id);
+
+    const evento = navigation?.emit?.({
+      type: 'tabPress',
+      target: rota.key,
+      canPreventDefault: true,
+    });
+
+    if (aba.id !== ativa && !evento?.defaultPrevented) {
+      if (navigation?.navigate) {
+        navigation.navigate(aba.id);
+      } else {
+        router.push(`/${aba.id}`);
+      }
+    }
   };
 
   return (
