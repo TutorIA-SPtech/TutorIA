@@ -10,11 +10,10 @@ import StateMessage from '../../../components/StateMessage';
 import { useDiagnosticSession } from '../../../hooks/useDiagnosticSession';
 import { toResultViewModel } from '../../../utils/diagnosticResult';
 
-const AnimatedCircle = Animated.createAnimatedComponent(Circle);
-
 const AnimatedCircleProgress = ({ score }) => {
   const progressAnim = useRef(new Animated.Value(0)).current;
   const [displayScore, setDisplayScore] = useState(0);
+  const [progress, setProgress] = useState(0);
 
   const size = 80;
   const strokeWidth = 8;
@@ -23,6 +22,7 @@ const AnimatedCircleProgress = ({ score }) => {
 
   useEffect(() => {
     const listener = progressAnim.addListener(({ value }) => {
+      setProgress(value);
       setDisplayScore(Math.round(value));
     });
 
@@ -35,16 +35,13 @@ const AnimatedCircleProgress = ({ score }) => {
     return () => progressAnim.removeListener(listener);
   }, [score]);
 
-  const strokeDashoffset = progressAnim.interpolate({
-    inputRange: [0, 100],
-    outputRange: [circumference, 0],
-  });
+  const strokeDashoffset = circumference * (1 - progress / 100);
 
   return (
     <View style={{ width: size, height: size, justifyContent: 'center', alignItems: 'center' }}>
       <Svg width={size} height={size} style={{ position: 'absolute' }}>
         <Circle stroke="#202538" cx={size / 2} cy={size / 2} r={radius} strokeWidth={strokeWidth} fill="none" />
-        <AnimatedCircle
+        <Circle
           stroke="#9FA8FF"
           cx={size / 2} cy={size / 2} r={radius}
           strokeWidth={strokeWidth}

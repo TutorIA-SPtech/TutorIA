@@ -14,8 +14,6 @@
   import { useRouter } from 'expo-router';
   import Svg, { Circle } from 'react-native-svg';
 
-  const AnimatedCircle = Animated.createAnimatedComponent(Circle);
-
   import { styles } from '../../../styles/questionnaire/analisys';
   import StateMessage from '../../../components/StateMessage';
   import { diagnosticSession } from '../../../services/diagnosticSession';
@@ -138,10 +136,7 @@
     const radius = (size - strokeWidth) / 2;
     const circumference = 2 * Math.PI * radius;
 
-    const strokeDashoffset = progressAnim.interpolate({
-      inputRange: [0, 100],
-      outputRange: [circumference, 0],
-    });
+    const strokeDashoffset = circumference * (1 - currentProgress / 100);
 
     if (status === 'missing') {
       return (
@@ -191,7 +186,7 @@
                   cx={size / 2} cy={size / 2} r={radius}
                   strokeWidth={strokeWidth} fill="none"
                 />
-                <AnimatedCircle
+                <Circle
                   stroke="#9FA8FF"
                   cx={size / 2} cy={size / 2} r={radius}
                   strokeWidth={strokeWidth}
