@@ -147,7 +147,7 @@ export default function ProgressoScreen() {
             </Contorno>
 
             {dados.chance && (
-              <Contorno style={e.linhaCard} onPress={() => router.push('/chances')}>
+              <Contorno style={e.linhaCard} onPress={() => router.navigate('/chances')}>
                 <Anel
                   tam={38} caixa={78} raio={32} espessura={10} pct={Math.round(dados.chance.probability * 100)}
                   cores={GRAD.k} texto="" fonte={1}

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  ActivityIndicator, Alert, Animated, Image, KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView,
+  ActivityIndicator, Alert, Animated, Image, KeyboardAvoidingView, Linking, Pressable, ScrollView,
   StyleSheet, Text, TextInput, View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -8,7 +8,7 @@ import { StatusBar } from 'expo-status-bar';
 import { router, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
-import { ExpoSpeechRecognitionModule, useSpeechRecognitionEvent } from 'expo-speech-recognition';
+import { ExpoSpeechRecognitionModule, useSpeechRecognitionEvent, VOZ_DISPONIVEL } from '../../../services/speechRecognition';
 import {
   COR, F, txt, tela, Fundo, Cabecalho, Tuti, Icone, IconeCaixa, Contorno, Enviar,
 } from '../../../components/TutoriaUI';
@@ -175,7 +175,7 @@ export default function ChatIAScreen() {
 
   useFocusEffect(
     useCallback(() => () => {
-      if (ouvindoRef.current) ExpoSpeechRecognitionModule.abort();
+      if (ouvindoRef.current) ExpoSpeechRecognitionModule?.abort();
     }, []),
   );
 
@@ -183,7 +183,7 @@ export default function ChatIAScreen() {
     if (!ouvindoRef.current) return;
     ouvindoRef.current = false;
     setOuvindo(false);
-    ExpoSpeechRecognitionModule.abort();
+    ExpoSpeechRecognitionModule?.abort();
   };
 
   const avisarPermissao = (recurso) => {
@@ -198,6 +198,13 @@ export default function ChatIAScreen() {
   };
 
   const alternarGravacao = async () => {
+    if (!VOZ_DISPONIVEL) {
+      Alert.alert(
+        'Ditado indisponível',
+        'O reconhecimento de voz só funciona no app instalado (build nativo), não no Expo Go. Escreva seu pedido por enquanto.',
+      );
+      return;
+    }
     if (ouvindoRef.current) {
       ExpoSpeechRecognitionModule.stop();
       return;
@@ -305,7 +312,8 @@ export default function ChatIAScreen() {
         selo={cota ? `${cota.usados} / ${cota.limite} hoje` : undefined}
       />
 
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      {/* Android em edge-to-edge (SDK 54+) não redimensiona a janela com o teclado: 'padding' nos dois. */}
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
         <ScrollView
           ref={rolagem}
           contentContainerStyle={[tela.corpo, { paddingBottom: 8 }]}
@@ -377,7 +385,7 @@ export default function ChatIAScreen() {
                 <Text style={e.verLimiteTexto}>Nova conversa</Text>
               </Pressable>
             )}
-            <Pressable onPress={() => router.push('/limite')} style={e.verLimite} hitSlop={6}>
+            <Pressable onPress={() => router.navigate('/limite')} style={e.verLimite} hitSlop={6}>
               <Text style={e.verLimiteTexto}>Ver limite de uso</Text>
             </Pressable>
           </View>
@@ -435,7 +443,7 @@ export default function ChatIAScreen() {
               onPress={alternarGravacao}
               hitSlop={8}
               disabled={bloqueado && !ouvindo}
-              style={[e.micBotao, ouvindo && e.micBotaoAtivo]}
+              style={[e.micBotao, ouvindo && e.micBotaoAtivo, !VOZ_DISPONIVEL && { opacity: 0.4 }]}
               accessibilityRole="button"
               accessibilityLabel={ouvindo ? 'Parar de gravar' : 'Falar o pedido'}
             >

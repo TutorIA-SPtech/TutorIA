@@ -18,10 +18,15 @@ export default function TabsLayout() {
       <Tabs.Screen name="ia" />
       <Tabs.Screen name="progresso" />
       <Tabs.Screen name="perfil" />
-      <Tabs.Screen name="limite" options={{ href: null }} />
-      <Tabs.Screen name="perfil-dados" options={{ href: null }} />
-      <Tabs.Screen name="privacidade" options={{ href: null }} />
-      <Tabs.Screen name="chances" options={{ href: null }} />
+      {/*
+        Telas internas das abas. Não usar `href: null`: no expo-router 58 isso vira `hidden: true`
+        e o navegador redireciona para a aba inicial quando a tela ganha foco. Quem decide os
+        botões visíveis é a TabBar customizada (lista ABAS em components/TutoriaUI.jsx).
+      */}
+      <Tabs.Screen name="limite" />
+      <Tabs.Screen name="perfil-dados" />
+      <Tabs.Screen name="privacidade" />
+      <Tabs.Screen name="chances" />
     </Tabs>
   );
 }

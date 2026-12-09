@@ -220,7 +220,7 @@ export default function PerfilScreen() {
           {/* Dados da conta */}
           <View style={[tela.linha, e.secao]}>
             <Text style={e.rotulo}>DADOS DA CONTA</Text>
-            <Pressable onPress={() => router.push('/perfil-dados')} style={[e.pilula, { marginLeft: 'auto' }]} hitSlop={6}>
+            <Pressable onPress={() => router.navigate('/perfil-dados')} style={[e.pilula, { marginLeft: 'auto' }]} hitSlop={6}>
               <Ionicons name="pencil" size={11} color={COR.lilas} />
               <Text style={e.pilulaTexto}>Editar dados</Text>
             </Pressable>
@@ -247,12 +247,12 @@ export default function PerfilScreen() {
               icone="star-outline" cor={COR.ambar} fundo="rgba(255,201,120,0.16)"
               titulo="Limite de uso da IA"
               detalhe={dados.cota ? `${dados.cota.usados} / ${dados.cota.limite}` : null}
-              onPress={() => router.push('/limite')}
+              onPress={() => router.navigate('/limite')}
             />
             <Item
               icone="shield-checkmark-outline" cor={COR.menta} fundo="rgba(111,227,192,0.14)"
               titulo="Privacidade e dados"
-              onPress={() => router.push('/privacidade')}
+              onPress={() => router.navigate('/privacidade')}
               divisor
             />
           </View>
